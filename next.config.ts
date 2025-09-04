@@ -24,6 +24,17 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  webpack: (config, { isServer }) => {
+    // This is to make `pdfjs-dist` work with Next.js
+    // See https://github.com/mozilla/pdf.js/issues/13373
+    if (!isServer) {
+        config.resolve.alias = {
+            ...config.resolve.alias,
+            'pdfjs-dist/build/pdf.worker.js': 'pdfjs-dist/build/pdf.worker.min.mjs',
+        };
+    }
+    return config;
+  },
 };
 
 export default nextConfig;

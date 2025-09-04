@@ -5,6 +5,9 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { FileText, Loader2, Sparkles, Upload } from 'lucide-react';
 import React, { useState, useRef } from 'react';
+import * as pdfjs from 'pdfjs-dist';
+import mammoth from 'mammoth';
+
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -27,6 +30,9 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
+
+// The workerSrc property is required for pdfjs-dist
+pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 const formSchema = z.object({
   rfpContent: z.string().optional(),
@@ -52,24 +58,46 @@ export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
     },
   });
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      if (file.type === 'text/plain') {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const text = e.target?.result as string;
-          form.setValue('rfpContent', text);
-          onSubmit(text);
-        };
-        reader.readAsText(file);
-      } else {
+      let text = '';
+      try {
+        if (file.type === 'text/plain') {
+          text = await file.text();
+        } else if (file.type === 'application/pdf') {
+          const arrayBuffer = await file.arrayBuffer();
+          const pdf = await pdfjs.getDocument(arrayBuffer).promise;
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const content = await page.getTextContent();
+            text += content.items.map(item => (item as any).str).join(' ');
+          }
+        } else if (file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+          const arrayBuffer = await file.arrayBuffer();
+          const result = await mammoth.extractRawText({ arrayBuffer });
+          text = result.value;
+        } else {
+            toast({
+                variant: "destructive",
+                title: "Invalid File Type",
+                description: "Please upload a .txt, .pdf, or .docx file.",
+            });
+            if (fileInputRef.current) {
+                fileInputRef.current.value = "";
+            }
+            return;
+        }
+        form.setValue('rfpContent', text);
+        onSubmit(text);
+      } catch (error) {
+        console.error('Error processing file:', error);
         toast({
             variant: "destructive",
-            title: "Invalid File Type",
-            description: "Please upload a plain text (.txt) file.",
-        })
-        if(fileInputRef.current) {
+            title: "File Processing Error",
+            description: "There was an error reading the file content.",
+        });
+        if (fileInputRef.current) {
             fileInputRef.current.value = "";
         }
       }
@@ -131,9 +159,9 @@ export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
                         <div className="flex flex-col items-center justify-center pt-5 pb-6">
                             <Upload className="w-8 h-8 mb-4 text-muted-foreground" />
                             <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span> or drag and drop</p>
-                            <p className="text-xs text-muted-foreground">Plain text file (.txt)</p>
+                            <p className="text-xs text-muted-foreground">TXT, PDF, or DOCX</p>
                         </div>
-                        <Input id="dropzone-file" type="file" className="hidden" onChange={handleFileChange} accept=".txt" ref={fileInputRef}/>
+                        <Input id="dropzone-file" type="file" className="hidden" onChange={handleFileChange} accept=".txt,.pdf,.docx" ref={fileInputRef}/>
                     </label>
                 </div> 
               </TabsContent>
