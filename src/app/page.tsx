@@ -3,17 +3,19 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { PlusCircle, FileText, CheckCircle } from 'lucide-react';
+import { PlusCircle, FileText, CheckCircle, ChevronRight } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 import { Logo } from '@/components/icons';
 import type { Proposal } from '@/types/proposal';
 
 const mockProposals: Proposal[] = [
   { id: 'prop-123', name: 'Project Phoenix RFP', status: 'In Progress', lastUpdated: '2 hours ago' },
   { id: 'prop-124', name: 'City Infrastructure Upgrade', status: 'In Progress', lastUpdated: '1 day ago' },
-  { id: 'prop-125', name: 'Quantum Computing Research Grant', status: 'Completed', lastUpdated: '3 weeks ago' },
+  { id: 'prop-125', 'name': 'Quantum Computing Research Grant', status: 'Completed', lastUpdated: '3 weeks ago' },
   { id: 'prop-126', name: 'Healthcare Data Platform', status: 'Completed', lastUpdated: '1 month ago' },
 ];
 
@@ -32,6 +34,41 @@ export default function Dashboard() {
   const navigateToProposal = (id: string) => {
     router.push(`/proposal/${id}`);
   };
+
+  const ProposalTable = ({ proposals }: { proposals: Proposal[] }) => (
+    <Card>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Proposal Name</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Last Updated</TableHead>
+            <TableHead className="text-right"></TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {proposals.map(prop => (
+            <TableRow key={prop.id} className="cursor-pointer" onClick={() => navigateToProposal(prop.id)}>
+              <TableCell className="font-medium">{prop.name}</TableCell>
+              <TableCell>
+                <Badge variant={prop.status === 'Completed' ? 'secondary' : 'default'}>
+                    {prop.status}
+                </Badge>
+              </TableCell>
+              <TableCell>{prop.lastUpdated}</TableCell>
+              <TableCell className="text-right">
+                <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); navigateToProposal(prop.id)}}>
+                  View / Edit
+                  <ChevronRight className="w-4 h-4 ml-2" />
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </Card>
+  );
+
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
@@ -53,19 +90,7 @@ export default function Dashboard() {
             In Progress
           </h2>
           {inProgressProposals.length > 0 ? (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {inProgressProposals.map(prop => (
-                <Card key={prop.id} className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => navigateToProposal(prop.id)}>
-                  <CardHeader>
-                    <CardTitle className="text-lg">{prop.name}</CardTitle>
-                    <CardDescription>Last updated {prop.lastUpdated}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm font-medium text-primary">Status: {prop.status}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            <ProposalTable proposals={inProgressProposals} />
           ) : (
             <div className="text-center py-12 border-dashed border-2 rounded-lg">
                 <p className="text-muted-foreground">No proposals in progress. Start a new one!</p>
@@ -79,19 +104,7 @@ export default function Dashboard() {
                 Completed
             </h2>
             {completedProposals.length > 0 ? (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {completedProposals.map(prop => (
-                <Card key={prop.id} className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => navigateToProposal(prop.id)}>
-                    <CardHeader>
-                        <CardTitle className="text-lg">{prop.name}</CardTitle>
-                        <CardDescription>Completed {prop.lastUpdated}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="text-sm font-medium text-green-600">Status: {prop.status}</p>
-                    </CardContent>
-                </Card>
-              ))}
-            </div>
+              <ProposalTable proposals={completedProposals} />
              ) : (
             <div className="text-center py-12 border-dashed border-2 rounded-lg">
                 <p className="text-muted-foreground">No completed proposals yet.</p>
