@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { PlusCircle, FileText, CheckCircle, ChevronRight } from 'lucide-react';
+import { PlusCircle, FileText, CheckCircle, ChevronRight, User } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,10 +13,10 @@ import { Logo } from '@/components/icons';
 import type { Proposal } from '@/types/proposal';
 
 const mockProposals: Proposal[] = [
-  { id: 'prop-123', name: 'Project Phoenix RFP', status: 'In Progress', lastUpdated: '2 hours ago' },
-  { id: 'prop-124', name: 'City Infrastructure Upgrade', status: 'In Progress', lastUpdated: '1 day ago' },
-  { id: 'prop-125', 'name': 'Quantum Computing Research Grant', status: 'Completed', lastUpdated: '3 weeks ago' },
-  { id: 'prop-126', name: 'Healthcare Data Platform', status: 'Completed', lastUpdated: '1 month ago' },
+  { id: 'prop-123', name: 'Project Phoenix RFP', status: 'In Progress', lastUpdated: '2 hours ago', user: 'Alex Smith' },
+  { id: 'prop-124', name: 'City Infrastructure Upgrade', status: 'In Progress', lastUpdated: '1 day ago', user: 'Maria Garcia' },
+  { id: 'prop-125', 'name': 'Quantum Computing Research Grant', status: 'Completed', lastUpdated: '3 weeks ago', user: 'Alex Smith' },
+  { id: 'prop-126', name: 'Healthcare Data Platform', status: 'Completed', lastUpdated: '1 month ago', user: 'Chen Wei' },
 ];
 
 export default function Dashboard() {
@@ -41,15 +41,17 @@ export default function Dashboard() {
         <TableHeader>
           <TableRow>
             <TableHead>Proposal Name</TableHead>
+            <TableHead>Assigned To</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Last Updated</TableHead>
-            <TableHead className="text-right"></TableHead>
+            <TableHead className="text-right">Action</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {proposals.map(prop => (
             <TableRow key={prop.id} className="cursor-pointer" onClick={() => navigateToProposal(prop.id)}>
               <TableCell className="font-medium">{prop.name}</TableCell>
+              <TableCell>{prop.user}</TableCell>
               <TableCell>
                 <Badge variant={prop.status === 'Completed' ? 'secondary' : 'default'}>
                     {prop.status}

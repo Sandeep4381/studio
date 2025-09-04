@@ -3,4 +3,5 @@ export interface Proposal {
   name: string;
   status: 'In Progress' | 'Completed';
   lastUpdated: string;
+  user: string;
 }
