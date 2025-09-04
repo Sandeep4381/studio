@@ -16,9 +16,9 @@ const AnalyzeRFPContentInputSchema = z.object({
 export type AnalyzeRFPContentInput = z.infer<typeof AnalyzeRFPContentInputSchema>;
 
 const AnalyzeRFPContentOutputSchema = z.object({
-  requirements: z.string().describe('Key requirements outlined in the RFP.'),
-  scope: z.string().describe('The scope of the project.'),
-  deadlines: z.string().describe('Important deadlines for the project.'),
+  requirements: z.string().describe('Key requirements outlined in the RFP, as a bulleted list.'),
+  scope: z.string().describe('The scope of the project, as a bulleted list.'),
+  deadlines: z.string().describe('Important deadlines for the project, as a bulleted list.'),
 });
 export type AnalyzeRFPContentOutput = z.infer<typeof AnalyzeRFPContentOutputSchema>;
 
@@ -32,10 +32,9 @@ const prompt = ai.definePrompt({
   output: {schema: AnalyzeRFPContentOutputSchema},
   prompt: `You are an AI assistant tasked with analyzing RFP documents.
 
-  Your goal is to extract the key requirements, project scope, and important deadlines from the RFP content provided.
+  Your goal is to extract the key requirements, project scope, and important deadlines from the RFP content provided. Please format your response for each section as a bulleted list.
 
-  RFP Content: {{{rfpContent}}}
-  \n  Requirements: \n  Scope: \n  Deadlines:`,
+  RFP Content: {{{rfpContent}}}`,
 });
 
 const analyzeRFPContentFlow = ai.defineFlow(

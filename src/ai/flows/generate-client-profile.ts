@@ -20,10 +20,10 @@ const GenerateClientProfileInputSchema = z.object({
 export type GenerateClientProfileInput = z.infer<typeof GenerateClientProfileInputSchema>;
 
 const GenerateClientProfileOutputSchema = z.object({
-  clientProfile: z.string().describe('A profile of the client.'),
-  incumbents: z.string().describe('Potential incumbents for the project.'),
-  competitors: z.string().describe('Potential competitors for the project.'),
-  painPoints: z.string().describe('The client\s potential pain points.'),
+  clientProfile: z.string().describe('A profile of the client, as a bulleted list.'),
+  incumbents: z.string().describe('Potential incumbents for the project, as a bulleted list.'),
+  competitors: z.string().describe('Potential competitors for the project, as a bulleted list.'),
+  painPoints: z.string().describe("The client's potential pain points, as a bulleted list."),
 });
 export type GenerateClientProfileOutput = z.infer<typeof GenerateClientProfileOutputSchema>;
 
@@ -35,7 +35,9 @@ const generateClientProfilePrompt = ai.definePrompt({
   name: 'generateClientProfilePrompt',
   input: {schema: GenerateClientProfileInputSchema},
   output: {schema: GenerateClientProfileOutputSchema},
-  prompt: `Based on the following RFP content, generate a client profile, identify potential incumbents and competitors, and highlight the client's potential pain points.\n\nRFP Content: {{{rfpContent}}}`,
+  prompt: `Based on the following RFP content, generate a client profile, identify potential incumbents and competitors, and highlight the client's potential pain points. Please format your response for each section as a bulleted list.
+
+RFP Content: {{{rfpContent}}}`,
 });
 
 const generateClientProfileFlow = ai.defineFlow(
