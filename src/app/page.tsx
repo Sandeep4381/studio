@@ -3,14 +3,15 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { PlusCircle, FileText, CheckCircle, ChevronRight, User } from 'lucide-react';
+import { PlusCircle, FileText, ChevronRight } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Logo } from '@/components/icons';
 import type { Proposal } from '@/types/proposal';
+import { cn } from '@/lib/utils';
 
 const mockProposals: Proposal[] = [
   { id: 'prop-123', name: 'Project Phoenix RFP', status: 'In Progress', lastUpdated: '2 hours ago', user: 'Alex Smith' },
@@ -19,15 +20,19 @@ const mockProposals: Proposal[] = [
   { id: 'prop-126', name: 'Healthcare Data Platform', status: 'Completed', lastUpdated: '1 month ago', user: 'Chen Wei' },
 ];
 
+type FilterStatus = 'All' | 'In Progress' | 'Completed';
+
 export default function Dashboard() {
   const router = useRouter();
   const [proposals] = useState<Proposal[]>(mockProposals);
+  const [filter, setFilter] = useState<FilterStatus>('All');
 
-  const inProgressProposals = proposals.filter(p => p.status === 'In Progress');
-  const completedProposals = proposals.filter(p => p.status === 'Completed');
+  const filteredProposals = proposals.filter(p => {
+    if (filter === 'All') return true;
+    return p.status === filter;
+  });
 
   const handleNewProposal = () => {
-    // In a real app, you'd create a new proposal ID and navigate
     router.push(`/proposal/new`);
   };
 
@@ -37,40 +42,49 @@ export default function Dashboard() {
 
   const ProposalTable = ({ proposals }: { proposals: Proposal[] }) => (
     <Card>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Proposal Name</TableHead>
-            <TableHead>Owner Name</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Last Updated</TableHead>
-            <TableHead className="text-center">Action</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {proposals.map(prop => (
-            <TableRow key={prop.id} className="cursor-pointer" onClick={() => navigateToProposal(prop.id)}>
-              <TableCell className="font-medium">{prop.name}</TableCell>
-              <TableCell>{prop.user}</TableCell>
-              <TableCell>
-                <Badge variant={prop.status === 'Completed' ? 'secondary' : 'default'}>
-                    {prop.status}
-                </Badge>
-              </TableCell>
-              <TableCell>{prop.lastUpdated}</TableCell>
-              <TableCell className="text-center">
-                <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); navigateToProposal(prop.id)}}>
-                  View / Edit
-                  <ChevronRight className="w-4 h-4 ml-2" />
-                </Button>
-              </TableCell>
+      <CardContent className="p-0">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Proposal Name</TableHead>
+              <TableHead>Owner Name</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Last Updated</TableHead>
+              <TableHead className="text-center">Action</TableHead>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {proposals.length > 0 ? (
+                proposals.map(prop => (
+                <TableRow key={prop.id} className="cursor-pointer" onClick={() => navigateToProposal(prop.id)}>
+                  <TableCell className="font-medium">{prop.name}</TableCell>
+                  <TableCell>{prop.user}</TableCell>
+                  <TableCell>
+                    <Badge variant={prop.status === 'Completed' ? 'secondary' : 'default'}>
+                        {prop.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>{prop.lastUpdated}</TableCell>
+                  <TableCell className="text-center">
+                    <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); navigateToProposal(prop.id)}}>
+                      View / Edit
+                      <ChevronRight className="w-4 h-4 ml-2" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : (
+                <TableRow>
+                    <TableCell colSpan={5} className="text-center h-24 text-muted-foreground">
+                        No proposals match the current filter.
+                    </TableCell>
+                </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </CardContent>
     </Card>
   );
-
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
@@ -86,33 +100,27 @@ export default function Dashboard() {
       </header>
 
       <main className="flex-1 w-full max-w-7xl mx-auto p-4 md:p-8">
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold mb-4 flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <h2 className="text-2xl font-bold flex items-center gap-3">
             <FileText className="text-primary"/>
-            In Progress
+            All Proposals
           </h2>
-          {inProgressProposals.length > 0 ? (
-            <ProposalTable proposals={inProgressProposals} />
-          ) : (
-            <div className="text-center py-12 border-dashed border-2 rounded-lg">
-                <p className="text-muted-foreground">No proposals in progress. Start a new one!</p>
-            </div>
-          )}
+          <div className="flex items-center gap-2 p-1 rounded-md bg-muted">
+            {(['All', 'In Progress', 'Completed'] as FilterStatus[]).map(status => (
+                <Button 
+                    key={status}
+                    variant={filter === status ? 'default' : 'ghost'}
+                    size="sm"
+                    onClick={() => setFilter(status)}
+                    className={cn("w-28", filter === status && 'shadow-sm bg-background text-foreground hover:bg-background/80')}
+                >
+                    {status}
+                </Button>
+            ))}
+          </div>
         </div>
-
-        <div>
-            <h2 className="text-2xl font-bold mb-4 flex items-center gap-3">
-                <CheckCircle className="text-green-600"/>
-                Completed
-            </h2>
-            {completedProposals.length > 0 ? (
-              <ProposalTable proposals={completedProposals} />
-             ) : (
-            <div className="text-center py-12 border-dashed border-2 rounded-lg">
-                <p className="text-muted-foreground">No completed proposals yet.</p>
-            </div>
-          )}
-        </div>
+        
+        <ProposalTable proposals={filteredProposals} />
       </main>
     </div>
   );
