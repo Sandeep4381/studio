@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'PropAid',
+  title: 'vTech Proposal Agent',
   description: 'AI-Powered Proposal Assistant',
 };
 

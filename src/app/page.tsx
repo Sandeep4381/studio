@@ -114,7 +114,7 @@ export default function Home() {
       <header className="sticky top-0 z-10 flex items-center justify-between p-4 bg-background/80 backdrop-blur-sm border-b">
         <div className="flex items-center gap-3">
           <Logo className="w-8 h-8" />
-          <h1 className="text-xl font-bold tracking-tighter">PropAid</h1>
+          <h1 className="text-xl font-bold tracking-tighter">vTech Proposal Agent</h1>
         </div>
         {isRfpSubmitted && (
           <div className="flex items-center gap-2">
