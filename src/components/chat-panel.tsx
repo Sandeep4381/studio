@@ -173,7 +173,7 @@ export function ChatPanel({
               size="icon"
               onClick={handleSend}
               disabled={!input.trim() || isAnswering}
-              className="absolute right-2 top-1/2 -translate-y-1/2 h-9 w-14 bg-accent hover:bg-accent/90"
+              className="absolute right-2 top-1/2 -translate-y-1/2 h-9 w-14"
             >
               <Send className="w-4 h-4" />
             </Button>

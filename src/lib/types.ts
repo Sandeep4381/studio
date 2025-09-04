@@ -7,7 +7,7 @@ export type {
   AnalyzeRFPContentOutput,
   AnswerRfpQuestionsOutput,
   DraftProposalSectionsOutput,
-  GenerateClientProfileOutput,
+  GenerateClientProfileOutput
 };
 
 export interface ChatMessage {

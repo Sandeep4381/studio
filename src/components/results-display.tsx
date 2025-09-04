@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type {
   AnalyzeRFPContentOutput,
-  CaptureClientProfileOutput,
+  GenerateClientProfileOutput,
   DraftProposalSectionsOutput,
 } from '@/lib/types';
 import {
@@ -35,7 +35,7 @@ type LoadingStates = {
 
 type ResultsDisplayProps = {
   analysisResult: AnalyzeRFPContentOutput | null;
-  captureResult: CaptureClientProfileOutput | null;
+  captureResult: GenerateClientProfileOutput | null;
   proposalDraft: DraftProposalSectionsOutput | null;
   onGenerateDraft: (outline: string) => void;
   isLoading: LoadingStates;
@@ -92,7 +92,7 @@ const CaptureContent = ({
   result,
   isLoading,
 }: {
-  result: CaptureClientProfileOutput | null;
+  result: GenerateClientProfileOutput | null;
   isLoading: boolean;
 }) => (
   <div className="grid gap-6 md:grid-cols-2">
@@ -155,7 +155,6 @@ const OutlineContent = ({
           onClick={() => onGenerate(proposalOutline)}
           disabled={isLoading}
           size="lg"
-          className="bg-accent hover:bg-accent/90 text-accent-foreground"
         >
           {isLoading ? (
             <Loader2 className="w-5 h-5 mr-2 animate-spin" />

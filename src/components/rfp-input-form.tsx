@@ -144,7 +144,6 @@ export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
               type="submit"
               disabled={isProcessing || !form.watch('rfpContent')}
               size="lg"
-              className="bg-accent hover:bg-accent/90 text-accent-foreground"
             >
               {isProcessing ? (
                 <Loader2 className="w-5 h-5 mr-2 animate-spin" />
