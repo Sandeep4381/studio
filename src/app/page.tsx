@@ -44,7 +44,7 @@ export default function Dashboard() {
             <TableHead>Owner Name</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Last Updated</TableHead>
-            <TableHead className="text-right">Action</TableHead>
+            <TableHead className="text-center">Action</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -58,7 +58,7 @@ export default function Dashboard() {
                 </Badge>
               </TableCell>
               <TableCell>{prop.lastUpdated}</TableCell>
-              <TableCell className="text-right">
+              <TableCell className="text-center">
                 <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); navigateToProposal(prop.id)}}>
                   View / Edit
                   <ChevronRight className="w-4 h-4 ml-2" />
