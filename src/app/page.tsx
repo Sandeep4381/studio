@@ -41,7 +41,7 @@ export default function Dashboard() {
         <TableHeader>
           <TableRow>
             <TableHead>Proposal Name</TableHead>
-            <TableHead>Assigned To</TableHead>
+            <TableHead>Owner Name</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Last Updated</TableHead>
             <TableHead className="text-right">Action</TableHead>
