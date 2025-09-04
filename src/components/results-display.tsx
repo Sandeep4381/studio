@@ -23,9 +23,17 @@ import {
   Sparkles,
   Loader2,
   ClipboardCopy,
+  Plus,
+  Trash2,
+  Download,
+  GripVertical,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from './ui/badge';
+import React, { useState } from 'react';
+import { Input } from './ui/input';
+import { Packer, Document, Paragraph, TextRun, HeadingLevel } from 'docx';
+import { saveAs } from 'file-saver';
 
 type LoadingStates = {
   analysis: boolean;
@@ -40,6 +48,21 @@ type ResultsDisplayProps = {
   onGenerateDraft: (outline: string) => void;
   isLoading: LoadingStates;
 };
+
+type OutlineSection = {
+  id: number;
+  title: string;
+  description: string;
+};
+
+const initialOutline: OutlineSection[] = [
+    { id: 1, title: 'Executive Summary', description: 'A concise overview of the entire proposal.' },
+    { id: 2, title: 'Technical Approach', description: 'Detailed explanation of how we will solve the client\'s problem.' },
+    { id: 3, title: 'Management Approach', description: 'Our plan for managing the project, including team structure and timelines.' },
+    { id: 4, title: 'Past Performance', description: 'Examples of similar successful projects.' },
+    { id: 5, title: 'Appendices', description: 'Supporting documents, team member resumes, etc.' },
+];
+
 
 const SectionCard = ({
   title,
@@ -111,13 +134,6 @@ const CaptureContent = ({
   </div>
 );
 
-const proposalOutline = `
-- **Executive Summary:** A concise overview of the entire proposal.
-- **Technical Approach:** Detailed explanation of how we will solve the client's problem.
-- **Management Approach:** Our plan for managing the project, including team structure and timelines.
-- **Past Performance:** Examples of similar successful projects.
-- **Appendices:** Supporting documents, team member resumes, etc.
-`;
 
 const OutlineContent = ({
   onGenerate,
@@ -125,48 +141,149 @@ const OutlineContent = ({
 }: {
   onGenerate: (outline: string) => void;
   isLoading: boolean;
-}) => (
-  <Card>
-    <CardHeader>
-      <CardTitle>Proposal Outline</CardTitle>
-    </CardHeader>
-    <CardContent>
-      <div className="p-4 border-dashed border rounded-lg bg-muted/20">
-        <ul className="space-y-2 text-muted-foreground">
-          <li>
-            <strong className="text-foreground">Executive Summary:</strong> A concise overview of the entire proposal.
-          </li>
-          <li>
-            <strong className="text-foreground">Technical Approach:</strong> Detailed explanation of how we will solve the client's problem.
-          </li>
-          <li>
-            <strong className="text-foreground">Management Approach:</strong> Our plan for managing the project, including team structure and timelines.
-          </li>
-          <li>
-            <strong className="text-foreground">Past Performance:</strong> Examples of similar successful projects.
-          </li>
-          <li>
-            <strong className="text-foreground">Appendices:</strong> Supporting documents, team member resumes, etc.
-          </li>
-        </ul>
-      </div>
-      <div className="flex justify-end mt-6">
-        <Button
-          onClick={() => onGenerate(proposalOutline)}
-          disabled={isLoading}
-          size="lg"
-        >
-          {isLoading ? (
-            <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-          ) : (
-            <Sparkles className="w-5 h-5 mr-2" />
-          )}
-          Generate Full Proposal
-        </Button>
-      </div>
-    </CardContent>
-  </Card>
-);
+}) => {
+    const [outlineSections, setOutlineSections] = useState<OutlineSection[]>(initialOutline);
+    const [newSectionTitle, setNewSectionTitle] = useState('');
+    const [draggedItem, setDraggedItem] = useState<OutlineSection | null>(null);
+
+    const handleAddSection = () => {
+        if (newSectionTitle.trim() === '') return;
+        const newSection: OutlineSection = {
+            id: Date.now(),
+            title: newSectionTitle.trim(),
+            description: 'Custom section added by user.',
+        };
+        setOutlineSections([...outlineSections, newSection]);
+        setNewSectionTitle('');
+    };
+
+    const handleRemoveSection = (id: number) => {
+        setOutlineSections(outlineSections.filter(section => section.id !== id));
+    };
+
+    const handleDragStart = (e: React.DragEvent<HTMLLIElement>, item: OutlineSection) => {
+        setDraggedItem(item);
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/html', e.currentTarget.toString());
+    };
+
+    const handleDragOver = (e: React.DragEvent<HTMLLIElement>, item: OutlineSection) => {
+        e.preventDefault();
+        if (draggedItem === null || draggedItem.id === item.id) return;
+        
+        const items = Array.from(outlineSections);
+        const draggedIndex = items.findIndex(i => i.id === draggedItem.id);
+        const targetIndex = items.findIndex(i => i.id === item.id);
+        
+        items.splice(draggedIndex, 1);
+        items.splice(targetIndex, 0, draggedItem);
+        setOutlineSections(items);
+    };
+
+    const handleDragEnd = () => {
+        setDraggedItem(null);
+    };
+    
+    const formatOutlineForGeneration = () => {
+        return outlineSections.map(s => `- **${s.title}:** ${s.description}`).join('\n');
+    }
+    
+    const handleDownload = () => {
+        const doc = new Document({
+            sections: [{
+                properties: {},
+                children: [
+                    new Paragraph({
+                        text: "Proposal Outline",
+                        heading: HeadingLevel.TITLE,
+                    }),
+                    ...outlineSections.flatMap(section => [
+                        new Paragraph({
+                            children: [new TextRun({ text: section.title, bold: true })],
+                            style: 'ListParagraph',
+                            bullet: {
+                                level: 0
+                            }
+                        }),
+                        new Paragraph({
+                            children: [new TextRun(section.description)],
+                            style: 'ListParagraph',
+                        }),
+                        new Paragraph({ text: "" })
+                    ])
+                ],
+            }],
+        });
+
+        Packer.toBlob(doc).then(blob => {
+            saveAs(blob, "proposal-outline.docx");
+        });
+    };
+
+    return (
+        <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Proposal Outline</CardTitle>
+                <Button variant="outline" size="sm" onClick={handleDownload} disabled={outlineSections.length === 0}>
+                    <Download className="w-4 h-4 mr-2" />
+                    Download
+                </Button>
+            </CardHeader>
+            <CardContent>
+                <ul className="space-y-3">
+                    {outlineSections.map((section, index) => (
+                        <li
+                            key={section.id}
+                            draggable
+                            onDragStart={(e) => handleDragStart(e, section)}
+                            onDragOver={(e) => handleDragOver(e, section)}
+                            onDragEnd={handleDragEnd}
+                            className={`p-3 border rounded-lg flex items-center gap-3 transition-all cursor-grab ${draggedItem?.id === section.id ? 'opacity-50 shadow-lg' : ''}`}
+                        >
+                            <GripVertical className="w-5 h-5 text-muted-foreground" />
+                            <div className="flex-1">
+                                <strong className="text-foreground font-medium">{section.title}</strong>
+                                <p className="text-muted-foreground text-sm">{section.description}</p>
+                            </div>
+                            <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive h-8 w-8" onClick={() => handleRemoveSection(section.id)}>
+                                <Trash2 className="w-4 h-4" />
+                            </Button>
+                        </li>
+                    ))}
+                </ul>
+
+                <div className="mt-6 flex items-center gap-2">
+                    <Input 
+                        placeholder="Add new section title..." 
+                        value={newSectionTitle}
+                        onChange={(e) => setNewSectionTitle(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && handleAddSection()}
+                    />
+                    <Button onClick={handleAddSection} variant="outline" >
+                        <Plus className="w-4 h-4 mr-2" />
+                        Add Section
+                    </Button>
+                </div>
+                
+                <div className="flex justify-end mt-8">
+                    <Button
+                        onClick={() => onGenerate(formatOutlineForGeneration())}
+                        disabled={isLoading || outlineSections.length === 0}
+                        size="lg"
+                    >
+                        {isLoading ? (
+                            <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                        ) : (
+                            <Sparkles className="w-5 h-5 mr-2" />
+                        )}
+                        Generate Full Proposal
+                    </Button>
+                </div>
+            </CardContent>
+        </Card>
+    );
+};
+
 
 const CopyButton = ({ textToCopy }: { textToCopy: string }) => {
     const { toast } = useToast();
