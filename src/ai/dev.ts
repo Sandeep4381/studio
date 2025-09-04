@@ -1,1 +1,7 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/draft-proposal-sections.ts';
+import '@/ai/flows/analyze-rfp-content.ts';
+import '@/ai/flows/generate-client-profile.ts';
+import '@/ai/flows/answer-rfp-questions.ts';

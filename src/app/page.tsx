@@ -1,3 +1,160 @@
+'use client';
+
+import { useState } from 'react';
+import { Bot, MessageSquare } from 'lucide-react';
+
+import { analyzeRFPContent } from '@/ai/flows/analyze-rfp-content';
+import { generateClientProfile } from '@/ai/flows/generate-client-profile';
+import { draftProposalSections } from '@/ai/flows/draft-proposal-sections';
+
+import type {
+  AnalyzeRFPContentOutput,
+  GenerateClientProfileOutput,
+  DraftProposalSectionsOutput,
+  ChatMessage,
+} from '@/lib/types';
+
+import { Button } from '@/components/ui/button';
+import { RfpInputForm } from '@/components/rfp-input-form';
+import { ResultsDisplay } from '@/components/results-display';
+import { ChatPanel } from '@/components/chat-panel';
+import { Logo } from '@/components/icons';
+import { useToast } from '@/hooks/use-toast';
+
+type LoadingStates = {
+  analysis: boolean;
+  capture: boolean;
+  draft: boolean;
+};
+
 export default function Home() {
-  return <></>;
+  const [rfpContent, setRfpContent] = useState<string>('');
+  const [isRfpSubmitted, setIsRfpSubmitted] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<LoadingStates>({
+    analysis: false,
+    capture: false,
+    draft: false,
+  });
+
+  const [analysisResult, setAnalysisResult] =
+    useState<AnalyzeRFPContentOutput | null>(null);
+  const [captureResult, setCaptureResult] =
+    useState<GenerateClientProfileOutput | null>(null);
+  const [proposalDraft, setProposalDraft] =
+    useState<DraftProposalSectionsOutput | null>(null);
+
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [isChatOpen, setIsChatOpen] = useState(false);
+
+  const { toast } = useToast();
+
+  const handleRfpSubmit = async (content: string) => {
+    setRfpContent(content);
+    setIsRfpSubmitted(true);
+    setIsLoading({ analysis: true, capture: true, draft: false });
+    setAnalysisResult(null);
+    setCaptureResult(null);
+    setProposalDraft(null);
+    setChatMessages([]);
+
+    try {
+      const [analysis, capture] = await Promise.all([
+        analyzeRFPContent({ rfpContent: content }),
+        generateClientProfile({ rfpContent: content }),
+      ]);
+      setAnalysisResult(analysis);
+      setCaptureResult(capture);
+    } catch (error) {
+      console.error('Error during initial analysis:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Analysis Failed',
+        description:
+          'There was an error processing the RFP content. Please try again.',
+      });
+      setIsRfpSubmitted(false); // Go back to input screen on error
+    } finally {
+      setIsLoading((prev) => ({ ...prev, analysis: false, capture: false }));
+    }
+  };
+
+  const handleGenerateDraft = async (proposalOutline: string) => {
+    setIsLoading((prev) => ({ ...prev, draft: true }));
+    setProposalDraft(null);
+
+    try {
+      const draft = await draftProposalSections({
+        rfpContent,
+        proposalOutline,
+      });
+      setProposalDraft(draft);
+    } catch (error) {
+      console.error('Error generating proposal draft:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Draft Generation Failed',
+        description: 'Could not generate the proposal draft. Please try again.',
+      });
+    } finally {
+      setIsLoading((prev) => ({ ...prev, draft: false }));
+    }
+  };
+
+  const handleReset = () => {
+    setIsRfpSubmitted(false);
+    setRfpContent('');
+    setAnalysisResult(null);
+    setCaptureResult(null);
+    setProposalDraft(null);
+    setChatMessages([]);
+  };
+
+  return (
+    <div className="flex flex-col min-h-screen bg-background text-foreground">
+      <header className="sticky top-0 z-10 flex items-center justify-between p-4 bg-background/80 backdrop-blur-sm border-b">
+        <div className="flex items-center gap-3">
+          <Logo className="w-8 h-8" />
+          <h1 className="text-xl font-bold tracking-tighter">PropAid</h1>
+        </div>
+        {isRfpSubmitted && (
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={handleReset}>New Proposal</Button>
+            <Button onClick={() => setIsChatOpen(true)}>
+              <MessageSquare className="w-4 h-4 mr-2" />
+              Chat with RFP
+            </Button>
+          </div>
+        )}
+      </header>
+
+      <main
+        className={`flex-1 w-full max-w-6xl mx-auto p-4 md:p-8 transition-all duration-300 ${
+          !isRfpSubmitted ? 'flex items-center justify-center' : ''
+        }`}
+      >
+        {!isRfpSubmitted ? (
+          <RfpInputForm
+            onSubmit={handleRfpSubmit}
+            isProcessing={isLoading.analysis || isLoading.capture}
+          />
+        ) : (
+          <ResultsDisplay
+            analysisResult={analysisResult}
+            captureResult={captureResult}
+            proposalDraft={proposalDraft}
+            onGenerateDraft={handleGenerateDraft}
+            isLoading={isLoading}
+          />
+        )}
+      </main>
+
+      <ChatPanel
+        isOpen={isChatOpen}
+        setIsOpen={setIsChatOpen}
+        rfpContent={rfpContent}
+        chatMessages={chatMessages}
+        setChatMessages={setChatMessages}
+      />
+    </div>
+  );
 }

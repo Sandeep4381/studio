@@ -1,0 +1,51 @@
+'use server';
+/**
+ * @fileOverview Analyzes RFP content to extract key requirements, scope, and deadlines.
+ *
+ * - analyzeRFPContent - A function that analyzes RFP content.
+ * - AnalyzeRFPContentInput - The input type for the analyzeRFPContent function.
+ * - AnalyzeRFPContentOutput - The return type for the analyzeRFPContent function.
+ */
+
+import {ai} from '@/ai/genkit';
+import {z} from 'genkit';
+
+const AnalyzeRFPContentInputSchema = z.object({
+  rfpContent: z.string().describe('The content of the RFP document.'),
+});
+export type AnalyzeRFPContentInput = z.infer<typeof AnalyzeRFPContentInputSchema>;
+
+const AnalyzeRFPContentOutputSchema = z.object({
+  requirements: z.string().describe('Key requirements outlined in the RFP.'),
+  scope: z.string().describe('The scope of the project.'),
+  deadlines: z.string().describe('Important deadlines for the project.'),
+});
+export type AnalyzeRFPContentOutput = z.infer<typeof AnalyzeRFPContentOutputSchema>;
+
+export async function analyzeRFPContent(input: AnalyzeRFPContentInput): Promise<AnalyzeRFPContentOutput> {
+  return analyzeRFPContentFlow(input);
+}
+
+const prompt = ai.definePrompt({
+  name: 'analyzeRFPContentPrompt',
+  input: {schema: AnalyzeRFPContentInputSchema},
+  output: {schema: AnalyzeRFPContentOutputSchema},
+  prompt: `You are an AI assistant tasked with analyzing RFP documents.
+
+  Your goal is to extract the key requirements, project scope, and important deadlines from the RFP content provided.
+
+  RFP Content: {{{rfpContent}}}
+  \n  Requirements: \n  Scope: \n  Deadlines:`,
+});
+
+const analyzeRFPContentFlow = ai.defineFlow(
+  {
+    name: 'analyzeRFPContentFlow',
+    inputSchema: AnalyzeRFPContentInputSchema,
+    outputSchema: AnalyzeRFPContentOutputSchema,
+  },
+  async input => {
+    const {output} = await prompt(input);
+    return output!;
+  }
+);
