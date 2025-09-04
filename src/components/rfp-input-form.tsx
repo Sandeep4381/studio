@@ -35,6 +35,7 @@ import { Input } from './ui/input';
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 const formSchema = z.object({
+  proposalName: z.string().min(1, 'Proposal name is required.'),
   rfpContent: z.string().optional(),
   rfpFile: z.any().optional(),
 }).refine(data => data.rfpContent || data.rfpFile, {
@@ -43,17 +44,19 @@ const formSchema = z.object({
 });
 
 type RfpInputFormProps = {
-  onSubmit: (content: string) => void;
+  onSubmit: (content: string, name: string) => void;
   isProcessing: boolean;
 };
 
 export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [fileName, setFileName] = useState('');
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      proposalName: '',
       rfpContent: '',
     },
   });
@@ -61,6 +64,11 @@ export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      setFileName(file.name);
+      if (!form.getValues('proposalName')) {
+        form.setValue('proposalName', file.name.replace(/\.[^/.]+$/, ""));
+      }
+
       let text = '';
       try {
         if (file.type === 'text/plain') {
@@ -86,10 +94,10 @@ export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
             if (fileInputRef.current) {
                 fileInputRef.current.value = "";
             }
+            setFileName('');
             return;
         }
         form.setValue('rfpContent', text);
-        onSubmit(text);
       } catch (error) {
         console.error('Error processing file:', error);
         toast({
@@ -100,19 +108,20 @@ export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
         }
+        setFileName('');
       }
     }
   };
 
 
   function handleFormSubmit(values: z.infer<typeof formSchema>) {
-    if (values.rfpContent) {
-        onSubmit(values.rfpContent);
+    if (values.rfpContent && values.proposalName) {
+        onSubmit(values.rfpContent, values.proposalName);
     }
   }
 
   return (
-    <Card className="w-full max-w-2xl shadow-lg">
+    <Card className="w-full max-w-3xl shadow-lg">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleFormSubmit)}>
           <CardHeader>
@@ -123,12 +132,25 @@ export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
               <div>
                 <CardTitle>Start a New Proposal</CardTitle>
                 <CardDescription>
-                  Paste your RFP content or upload a document to begin.
+                  Give your proposal a name, then paste your RFP content or upload a document to begin.
                 </CardDescription>
               </div>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-6">
+            <FormField
+              control={form.control}
+              name="proposalName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Proposal Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., Project Phoenix RFP" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <Tabs defaultValue="paste" className="w-full">
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="paste">Paste Content</TabsTrigger>
@@ -157,9 +179,15 @@ export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
                 <div className="flex items-center justify-center w-full">
                     <label htmlFor="dropzone-file" className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer bg-muted/50 hover:bg-muted">
                         <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                            <Upload className="w-8 h-8 mb-4 text-muted-foreground" />
-                            <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span> or drag and drop</p>
-                            <p className="text-xs text-muted-foreground">TXT, PDF, or DOCX</p>
+                            {fileName ? (
+                                <p className="font-semibold text-primary">{fileName}</p>
+                            ) : (
+                                <>
+                                    <Upload className="w-8 h-8 mb-4 text-muted-foreground" />
+                                    <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span> or drag and drop</p>
+                                    <p className="text-xs text-muted-foreground">TXT, PDF, or DOCX</p>
+                                </>
+                            )}
                         </div>
                         <Input id="dropzone-file" type="file" className="hidden" onChange={handleFileChange} accept=".txt,.pdf,.docx" ref={fileInputRef}/>
                     </label>
@@ -170,7 +198,7 @@ export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
           <CardFooter className="flex justify-end">
             <Button
               type="submit"
-              disabled={isProcessing || !form.watch('rfpContent')}
+              disabled={isProcessing || !form.watch('rfpContent') || !form.watch('proposalName')}
               size="lg"
             >
               {isProcessing ? (

@@ -1,112 +1,36 @@
+
 'use client';
 
 import { useState } from 'react';
-import { Bot, MessageSquare } from 'lucide-react';
-
-import { analyzeRFPContent } from '@/ai/flows/analyze-rfp-content';
-import { generateClientProfile } from '@/ai/flows/generate-client-profile';
-import { draftProposalSections } from '@/ai/flows/draft-proposal-sections';
-
-import type {
-  AnalyzeRFPContentOutput,
-  GenerateClientProfileOutput,
-  DraftProposalSectionsOutput,
-  ChatMessage,
-} from '@/lib/types';
+import { useRouter } from 'next/navigation';
+import { PlusCircle, FileText, CheckCircle } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { RfpInputForm } from '@/components/rfp-input-form';
-import { ResultsDisplay } from '@/components/results-display';
-import { ChatPanel } from '@/components/chat-panel';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Logo } from '@/components/icons';
-import { useToast } from '@/hooks/use-toast';
+import type { Proposal } from '@/types/proposal';
 
-type LoadingStates = {
-  analysis: boolean;
-  capture: boolean;
-  draft: boolean;
-};
+const mockProposals: Proposal[] = [
+  { id: 'prop-123', name: 'Project Phoenix RFP', status: 'In Progress', lastUpdated: '2 hours ago' },
+  { id: 'prop-124', name: 'City Infrastructure Upgrade', status: 'In Progress', lastUpdated: '1 day ago' },
+  { id: 'prop-125', name: 'Quantum Computing Research Grant', status: 'Completed', lastUpdated: '3 weeks ago' },
+  { id: 'prop-126', name: 'Healthcare Data Platform', status: 'Completed', lastUpdated: '1 month ago' },
+];
 
-export default function Home() {
-  const [rfpContent, setRfpContent] = useState<string>('');
-  const [isRfpSubmitted, setIsRfpSubmitted] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<LoadingStates>({
-    analysis: false,
-    capture: false,
-    draft: false,
-  });
+export default function Dashboard() {
+  const router = useRouter();
+  const [proposals] = useState<Proposal[]>(mockProposals);
 
-  const [analysisResult, setAnalysisResult] =
-    useState<AnalyzeRFPContentOutput | null>(null);
-  const [captureResult, setCaptureResult] =
-    useState<GenerateClientProfileOutput | null>(null);
-  const [proposalDraft, setProposalDraft] =
-    useState<DraftProposalSectionsOutput | null>(null);
+  const inProgressProposals = proposals.filter(p => p.status === 'In Progress');
+  const completedProposals = proposals.filter(p => p.status === 'Completed');
 
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
-  const [isChatOpen, setIsChatOpen] = useState(false);
-
-  const { toast } = useToast();
-
-  const handleRfpSubmit = async (content: string) => {
-    setRfpContent(content);
-    setIsRfpSubmitted(true);
-    setIsLoading({ analysis: true, capture: true, draft: false });
-    setAnalysisResult(null);
-    setCaptureResult(null);
-    setProposalDraft(null);
-    setChatMessages([]);
-
-    try {
-      const [analysis, capture] = await Promise.all([
-        analyzeRFPContent({ rfpContent: content }),
-        generateClientProfile({ rfpContent: content }),
-      ]);
-      setAnalysisResult(analysis);
-      setCaptureResult(capture);
-    } catch (error) {
-      console.error('Error during initial analysis:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Analysis Failed',
-        description:
-          'There was an error processing the RFP content. Please try again.',
-      });
-      setIsRfpSubmitted(false); // Go back to input screen on error
-    } finally {
-      setIsLoading((prev) => ({ ...prev, analysis: false, capture: false }));
-    }
+  const handleNewProposal = () => {
+    // In a real app, you'd create a new proposal ID and navigate
+    router.push(`/proposal/new`);
   };
 
-  const handleGenerateDraft = async (proposalOutline: string) => {
-    setIsLoading((prev) => ({ ...prev, draft: true }));
-    setProposalDraft(null);
-
-    try {
-      const draft = await draftProposalSections({
-        rfpContent,
-        proposalOutline,
-      });
-      setProposalDraft(draft);
-    } catch (error) {
-      console.error('Error generating proposal draft:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Draft Generation Failed',
-        description: 'Could not generate the proposal draft. Please try again.',
-      });
-    } finally {
-      setIsLoading((prev) => ({ ...prev, draft: false }));
-    }
-  };
-
-  const handleReset = () => {
-    setIsRfpSubmitted(false);
-    setRfpContent('');
-    setAnalysisResult(null);
-    setCaptureResult(null);
-    setProposalDraft(null);
-    setChatMessages([]);
+  const navigateToProposal = (id: string) => {
+    router.push(`/proposal/${id}`);
   };
 
   return (
@@ -116,45 +40,65 @@ export default function Home() {
           <Logo className="w-8 h-8" />
           <h1 className="text-xl font-bold tracking-tighter">vTech Proposal Agent</h1>
         </div>
-        {isRfpSubmitted && (
-          <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={handleReset}>New Proposal</Button>
-            <Button onClick={() => setIsChatOpen(true)}>
-              <MessageSquare className="w-4 h-4 mr-2" />
-              Chat with RFP
-            </Button>
-          </div>
-        )}
+        <Button onClick={handleNewProposal}>
+          <PlusCircle className="w-4 h-4 mr-2" />
+          New Proposal
+        </Button>
       </header>
 
-      <main
-        className={`flex-1 w-full max-w-6xl mx-auto p-4 md:p-8 transition-all duration-300 ${
-          !isRfpSubmitted ? 'flex items-center justify-center' : ''
-        }`}
-      >
-        {!isRfpSubmitted ? (
-          <RfpInputForm
-            onSubmit={handleRfpSubmit}
-            isProcessing={isLoading.analysis || isLoading.capture}
-          />
-        ) : (
-          <ResultsDisplay
-            analysisResult={analysisResult}
-            captureResult={captureResult}
-            proposalDraft={proposalDraft}
-            onGenerateDraft={handleGenerateDraft}
-            isLoading={isLoading}
-          />
-        )}
-      </main>
+      <main className="flex-1 w-full max-w-7xl mx-auto p-4 md:p-8">
+        <div className="mb-8">
+          <h2 className="text-2xl font-bold mb-4 flex items-center gap-3">
+            <FileText className="text-primary"/>
+            In Progress
+          </h2>
+          {inProgressProposals.length > 0 ? (
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {inProgressProposals.map(prop => (
+                <Card key={prop.id} className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => navigateToProposal(prop.id)}>
+                  <CardHeader>
+                    <CardTitle className="text-lg">{prop.name}</CardTitle>
+                    <CardDescription>Last updated {prop.lastUpdated}</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm font-medium text-primary">Status: {prop.status}</p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-12 border-dashed border-2 rounded-lg">
+                <p className="text-muted-foreground">No proposals in progress. Start a new one!</p>
+            </div>
+          )}
+        </div>
 
-      <ChatPanel
-        isOpen={isChatOpen}
-        setIsOpen={setIsChatOpen}
-        rfpContent={rfpContent}
-        chatMessages={chatMessages}
-        setChatMessages={setChatMessages}
-      />
+        <div>
+            <h2 className="text-2xl font-bold mb-4 flex items-center gap-3">
+                <CheckCircle className="text-green-600"/>
+                Completed
+            </h2>
+            {completedProposals.length > 0 ? (
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {completedProposals.map(prop => (
+                <Card key={prop.id} className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => navigateToProposal(prop.id)}>
+                    <CardHeader>
+                        <CardTitle className="text-lg">{prop.name}</CardTitle>
+                        <CardDescription>Completed {prop.lastUpdated}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-sm font-medium text-green-600">Status: {prop.status}</p>
+                    </CardContent>
+                </Card>
+              ))}
+            </div>
+             ) : (
+            <div className="text-center py-12 border-dashed border-2 rounded-lg">
+                <p className="text-muted-foreground">No completed proposals yet.</p>
+            </div>
+          )}
+        </div>
+      </main>
     </div>
   );
 }

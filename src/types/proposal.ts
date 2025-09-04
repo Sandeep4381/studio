@@ -1,0 +1,6 @@
+export interface Proposal {
+  id: string;
+  name: string;
+  status: 'In Progress' | 'Completed';
+  lastUpdated: string;
+}
