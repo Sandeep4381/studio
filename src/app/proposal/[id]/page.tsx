@@ -1,8 +1,8 @@
 
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Bot, MessageSquare, ChevronLeft } from 'lucide-react';
 
 import { analyzeRFPContent } from '@/ai/flows/analyze-rfp-content';
@@ -32,7 +32,10 @@ type LoadingStates = {
 
 export default function ProposalPage({ params }: { params: { id: string } }) {
   const router = useRouter();
-  const [proposalName, setProposalName] = useState<string>(`New Proposal - ${params.id}`);
+  const searchParams = useSearchParams();
+  const isNew = searchParams.get('new') === 'true';
+
+  const [proposalName, setProposalName] = useState<string>('');
   const [rfpContent, setRfpContent] = useState<string>('');
   const [isRfpSubmitted, setIsRfpSubmitted] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<LoadingStates>({
@@ -53,8 +56,20 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
 
   const { toast } = useToast();
   
-  // If this is not a 'new' proposal, you would fetch existing data here based on params.id
-  // For now, we just show the new proposal workflow.
+  useEffect(() => {
+    if (isNew) {
+      setProposalName(`New Proposal`);
+      setIsRfpSubmitted(false);
+    } else {
+      // In a real app, you would fetch existing proposal data here based on params.id
+      // For this mock, we'll just set some placeholder data.
+      setProposalName(`Proposal ${params.id}`);
+      setRfpContent("This is existing RFP content for a previously created proposal. The analysis would normally be pre-loaded.");
+      setIsRfpSubmitted(true);
+      // You would also fetch and set analysisResult, captureResult, etc.
+    }
+  }, [isNew, params.id]);
+
 
   const handleRfpSubmit = async (content: string, name?: string) => {
     setRfpContent(content);

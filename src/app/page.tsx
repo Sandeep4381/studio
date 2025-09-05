@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PlusCircle, FileText, ChevronRight } from 'lucide-react';
+import { nanoid } from 'nanoid';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -33,7 +34,8 @@ export default function Dashboard() {
   });
 
   const handleNewProposal = () => {
-    router.push(`/proposal/new`);
+    const newProposalId = nanoid(10);
+    router.push(`/proposal/${newProposalId}?new=true`);
   };
 
   const navigateToProposal = (id: string) => {
