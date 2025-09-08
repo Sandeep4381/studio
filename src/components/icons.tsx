@@ -12,12 +12,15 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
       strokeLinejoin="round"
       {...props}
     >
-      <path d="M12 2L2 7v10l10 5 10-5V7L12 2z" fill="hsl(var(--primary))"></path>
-      <path d="M12 22V12" stroke="hsl(var(--primary-foreground))"></path>
-      <path d="M22 7l-10 5" stroke="hsl(var(--primary-foreground))"></path>
-      <path d="M2 7l10 5" stroke="hsl(var(--primary-foreground))"></path>
-      <path d="M12 12L2 7" stroke="hsl(var(--primary-foreground))"></path>
-      <path d="M12 12l10-5" stroke="hsl(var(--primary-foreground))"></path>
+      <circle cx="12" cy="12" r="10" fill="hsl(var(--primary))" stroke="none" />
+      <circle cx="12" cy="12" r="7" fill="hsl(var(--background))" stroke="none" />
+      <path
+        d="m8.5 12.5 2 2 5-5"
+        stroke="hsl(var(--primary))"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
