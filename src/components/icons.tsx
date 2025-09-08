@@ -13,11 +13,17 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
       {...props}
     >
       <circle cx="12" cy="12" r="10" fill="hsl(var(--primary))" stroke="none" />
-      <circle cx="12" cy="12" r="7" fill="hsl(var(--background))" stroke="none" />
       <path
-        d="m8.5 12.5 2 2 5-5"
-        stroke="hsl(var(--primary))"
-        strokeWidth="2.5"
+        d="M7 13l5 5 5-5"
+        stroke="hsl(var(--background))"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+       <path
+        d="M7 6l5 5 5-5"
+        stroke="hsl(var(--background))"
+        strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
