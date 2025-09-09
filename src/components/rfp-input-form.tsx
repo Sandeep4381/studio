@@ -30,12 +30,16 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import type { ProposalType } from '@/lib/types';
+
 
 // The workerSrc property is required for pdfjs-dist
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 const formSchema = z.object({
   proposalName: z.string().min(1, 'Proposal name is required.'),
+  proposalType: z.enum(['Fed', 'SLED'], { required_error: 'You must select a proposal type.'}),
   rfpContent: z.string().optional(),
   rfpFile: z.any().optional(),
 }).refine(data => data.rfpContent || data.rfpFile, {
@@ -44,7 +48,7 @@ const formSchema = z.object({
 });
 
 type RfpInputFormProps = {
-  onSubmit: (content: string, name: string) => void;
+  onSubmit: (content: string, name: string, type: ProposalType) => void;
   isProcessing: boolean;
 };
 
@@ -98,6 +102,7 @@ export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
             return;
         }
         form.setValue('rfpContent', text);
+        form.clearErrors('rfpContent');
       } catch (error) {
         console.error('Error processing file:', error);
         toast({
@@ -115,8 +120,8 @@ export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
 
 
   function handleFormSubmit(values: z.infer<typeof formSchema>) {
-    if (values.rfpContent && values.proposalName) {
-        onSubmit(values.rfpContent, values.proposalName);
+    if (values.rfpContent && values.proposalName && values.proposalType) {
+        onSubmit(values.rfpContent, values.proposalName, values.proposalType);
     }
   }
 
@@ -132,25 +137,48 @@ export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
               <div>
                 <CardTitle>Start a New Proposal</CardTitle>
                 <CardDescription>
-                  Give your proposal a name, then paste your RFP content or upload a document to begin.
+                  Provide proposal details, then paste your RFP content or upload a document to begin.
                 </CardDescription>
               </div>
             </div>
           </CardHeader>
           <CardContent className="space-y-6">
-            <FormField
-              control={form.control}
-              name="proposalName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Proposal Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g., Project Phoenix RFP" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
+                <FormField
+                control={form.control}
+                name="proposalName"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Proposal Name</FormLabel>
+                    <FormControl>
+                        <Input placeholder="e.g., Project Phoenix RFP" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+                <FormField
+                control={form.control}
+                name="proposalType"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Proposal Type</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select Fed or SLED" />
+                        </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                        <SelectItem value="Fed">Fed (Federal)</SelectItem>
+                        <SelectItem value="SLED">SLED (State, Local, Education)</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+            </div>
             <Tabs defaultValue="paste" className="w-full">
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="paste">Paste Content</TabsTrigger>
@@ -194,11 +222,20 @@ export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
                 </div> 
               </TabsContent>
             </Tabs>
+             <FormField
+                control={form.control}
+                name="rfpContent"
+                render={() => (
+                    <FormItem>
+                        <FormMessage />
+                    </FormItem>
+                )}
+             />
           </CardContent>
           <CardFooter className="flex justify-end">
             <Button
               type="submit"
-              disabled={isProcessing || !form.watch('rfpContent') || !form.watch('proposalName')}
+              disabled={isProcessing || !form.formState.isValid}
               size="lg"
             >
               {isProcessing ? (

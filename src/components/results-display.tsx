@@ -14,7 +14,9 @@ import type {
   AnalyzeRFPContentOutput,
   GenerateClientProfileOutput,
   DraftProposalSectionsOutput,
+  OutlineSection,
 } from '@/lib/types';
+import { generateProposalOutline } from '@/ai/flows/generate-proposal-outline';
 import {
   FileText,
   Target,
@@ -27,10 +29,10 @@ import {
   Trash2,
   Download,
   GripVertical,
+  RefreshCw,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { Badge } from './ui/badge';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Input } from './ui/input';
 import { Packer, Document, Paragraph, TextRun, HeadingLevel } from 'docx';
 import { saveAs } from 'file-saver';
@@ -38,6 +40,7 @@ import { saveAs } from 'file-saver';
 type LoadingStates = {
   analysis: boolean;
   capture: boolean;
+  outline: boolean;
   draft: boolean;
 };
 
@@ -47,22 +50,9 @@ type ResultsDisplayProps = {
   proposalDraft: DraftProposalSectionsOutput | null;
   onGenerateDraft: (outline: string) => void;
   isLoading: LoadingStates;
+  rfpContent: string;
+  knowledgeBaseContent: string;
 };
-
-type OutlineSection = {
-  id: number;
-  title: string;
-  description: string;
-};
-
-const initialOutline: OutlineSection[] = [
-    { id: 1, title: 'Executive Summary', description: 'A concise overview of the entire proposal.' },
-    { id: 2, title: 'Technical Approach', description: 'Detailed explanation of how we will solve the client\'s problem.' },
-    { id: 3, title: 'Management Approach', description: 'Our plan for managing the project, including team structure and timelines.' },
-    { id: 4, title: 'Past Performance', description: 'Examples of similar successful projects.' },
-    { id: 5, title: 'Appendices', description: 'Supporting documents, team member resumes, etc.' },
-];
-
 
 const SectionCard = ({
   title,
@@ -141,13 +131,43 @@ const CaptureContent = ({
 const OutlineContent = ({
   onGenerate,
   isLoading,
+  rfpContent,
+  knowledgeBaseContent
 }: {
   onGenerate: (outline: string) => void;
   isLoading: boolean;
+  rfpContent: string;
+  knowledgeBaseContent: string;
 }) => {
-    const [outlineSections, setOutlineSections] = useState<OutlineSection[]>(initialOutline);
+    const { toast } = useToast();
+    const [outlineSections, setOutlineSections] = useState<OutlineSection[]>([]);
+    const [isGeneratingOutline, setIsGeneratingOutline] = useState(true);
     const [newSectionTitle, setNewSectionTitle] = useState('');
     const [draggedItem, setDraggedItem] = useState<OutlineSection | null>(null);
+    
+    const fetchOutline = async () => {
+        setIsGeneratingOutline(true);
+        try {
+            const result = await generateProposalOutline({ rfpContent, knowledgeBaseContent });
+            setOutlineSections(result.outline);
+        } catch (error) {
+            console.error("Failed to generate outline:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Outline Generation Failed',
+                description: 'Could not generate a tailored outline. Please try again.',
+            });
+        } finally {
+            setIsGeneratingOutline(false);
+        }
+    }
+
+    useEffect(() => {
+        if(rfpContent && knowledgeBaseContent) {
+            fetchOutline();
+        }
+    }, [rfpContent, knowledgeBaseContent]);
+
 
     const handleAddSection = () => {
         if (newSectionTitle.trim() === '') return;
@@ -223,18 +243,38 @@ const OutlineContent = ({
         });
     };
 
+    if (isGeneratingOutline) {
+        return (
+             <Card>
+                <CardHeader>
+                    <CardTitle>Generating Proposal Outline...</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+                    <Loader2 className="w-12 h-12 animate-spin text-primary mb-4" />
+                    <p className="text-muted-foreground">The AI is analyzing your RFP and Knowledge Base to create a tailored outline.</p>
+                </CardContent>
+            </Card>
+        )
+    }
+
     return (
         <Card>
             <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle>Proposal Outline</CardTitle>
-                <Button variant="outline" size="sm" onClick={handleDownload} disabled={outlineSections.length === 0}>
-                    <Download className="w-4 h-4 mr-2" />
-                    Download
-                </Button>
+                <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={fetchOutline} disabled={isGeneratingOutline}>
+                        <RefreshCw className="w-4 h-4 mr-2" />
+                        Regenerate
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={handleDownload} disabled={outlineSections.length === 0}>
+                        <Download className="w-4 h-4 mr-2" />
+                        Download
+                    </Button>
+                </div>
             </CardHeader>
             <CardContent>
                 <ul className="space-y-3">
-                    {outlineSections.map((section, index) => (
+                    {outlineSections.map((section) => (
                         <li
                             key={section.id}
                             draggable
@@ -384,6 +424,8 @@ export function ResultsDisplay({
   proposalDraft,
   onGenerateDraft,
   isLoading,
+  rfpContent,
+  knowledgeBaseContent
 }: ResultsDisplayProps) {
   return (
     <Tabs defaultValue="analysis" className="w-full">
@@ -399,6 +441,7 @@ export function ResultsDisplay({
         <TabsTrigger value="outline" className="py-2.5">
           <FileSignature className="w-4 h-4 mr-2" />
           Outline
+           {isLoading.outline && <Loader2 className="w-4 h-4 ml-2 animate-spin" />}
         </TabsTrigger>
         <TabsTrigger value="draft" className="py-2.5">
           <BookMarked className="w-4 h-4 mr-2" />
@@ -419,7 +462,12 @@ export function ResultsDisplay({
         <CaptureContent result={captureResult} isLoading={isLoading.capture} />
       </TabsContent>
       <TabsContent value="outline" className="mt-6">
-        <OutlineContent onGenerate={onGenerateDraft} isLoading={isLoading.draft} />
+        <OutlineContent 
+            onGenerate={onGenerateDraft} 
+            isLoading={isLoading.draft} 
+            rfpContent={rfpContent}
+            knowledgeBaseContent={knowledgeBaseContent}
+        />
       </TabsContent>
       <TabsContent value="draft" className="mt-6">
         <DraftContent draft={proposalDraft} isLoading={isLoading.draft} />

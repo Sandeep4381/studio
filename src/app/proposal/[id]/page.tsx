@@ -14,6 +14,8 @@ import type {
   GenerateClientProfileOutput,
   DraftProposalSectionsOutput,
   ChatMessage,
+  KnowledgeItem,
+  ProposalType
 } from '@/lib/types';
 
 import { Button } from '@/components/ui/button';
@@ -23,14 +25,16 @@ import { ChatPanel } from '@/components/chat-panel';
 import { Logo } from '@/components/icons';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
+import { MOCK_KB_CONTENT } from '@/lib/mock-data';
 
 type LoadingStates = {
   analysis: boolean;
   capture: boolean;
+  outline: boolean;
   draft: boolean;
 };
 
-export default function ProposalPage({ params }: { params: Promise<{ id: string }> }) {
+export default function ProposalPage({ params }: { params: { id: string } }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { id } = use(params);
@@ -42,8 +46,12 @@ export default function ProposalPage({ params }: { params: Promise<{ id: string 
   const [isLoading, setIsLoading] = useState<LoadingStates>({
     analysis: false,
     capture: false,
+    outline: false,
     draft: false,
   });
+  
+  const [knowledgeBase] = useState<KnowledgeItem[]>(MOCK_KB_CONTENT);
+  const [relevantKb, setRelevantKb] = useState<string>('');
 
   const [analysisResult, setAnalysisResult] =
     useState<AnalyzeRFPContentOutput | null>(null);
@@ -72,11 +80,17 @@ export default function ProposalPage({ params }: { params: Promise<{ id: string 
   }, [isNew, id]);
 
 
-  const handleRfpSubmit = async (content: string, name?: string) => {
+  const handleRfpSubmit = async (content: string, name: string, type: ProposalType) => {
     setRfpContent(content);
-    if(name) setProposalName(name);
+    setProposalName(name);
+    
+    // Filter knowledge base based on proposal type
+    const filteredKb = knowledgeBase.filter(item => item.category === 'Common' || item.category === type);
+    const kbContent = filteredKb.map(item => item.content).join('\n\n');
+    setRelevantKb(kbContent);
+
     setIsRfpSubmitted(true);
-    setIsLoading({ analysis: true, capture: true, draft: false });
+    setIsLoading({ analysis: true, capture: true, outline: true, draft: false });
     setAnalysisResult(null);
     setCaptureResult(null);
     setProposalDraft(null);
@@ -99,7 +113,7 @@ export default function ProposalPage({ params }: { params: Promise<{ id: string 
       });
       setIsRfpSubmitted(false); // Go back to input screen on error
     } finally {
-      setIsLoading((prev) => ({ ...prev, analysis: false, capture: false }));
+      setIsLoading((prev) => ({ ...prev, analysis: false, capture: false, outline: false }));
     }
   };
 
@@ -111,6 +125,7 @@ export default function ProposalPage({ params }: { params: Promise<{ id: string 
       const draft = await draftProposalSections({
         rfpContent,
         proposalOutline,
+        knowledgeBaseContent: relevantKb,
       });
       setProposalDraft(draft);
     } catch (error) {
@@ -163,6 +178,8 @@ export default function ProposalPage({ params }: { params: Promise<{ id: string 
             proposalDraft={proposalDraft}
             onGenerateDraft={handleGenerateDraft}
             isLoading={isLoading}
+            rfpContent={rfpContent}
+            knowledgeBaseContent={relevantKb}
           />
         )}
       </main>

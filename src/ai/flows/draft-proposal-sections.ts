@@ -1,7 +1,7 @@
 'use server';
 
 /**
- * @fileOverview AI flow to draft proposal sections based on the approved outline.
+ * @fileOverview AI flow to draft proposal sections based on the approved outline and knowledge base.
  *
  * - draftProposalSections - Function to generate proposal sections.
  * - DraftProposalSectionsInput - Input type for the function.
@@ -18,6 +18,9 @@ const DraftProposalSectionsInputSchema = z.object({
   rfpContent: z
     .string()
     .describe('The RFP content to provide context for section drafting.'),
+  knowledgeBaseContent: z
+    .string()
+    .describe('Relevant content from the knowledge base to incorporate into the sections.'),
 });
 
 export type DraftProposalSectionsInput = z.infer<
@@ -46,11 +49,13 @@ const draftProposalSectionsPrompt = ai.definePrompt({
   name: 'draftProposalSectionsPrompt',
   input: {schema: DraftProposalSectionsInputSchema},
   output: {schema: DraftProposalSectionsOutputSchema},
-  prompt: `You are an AI proposal writer. Use the proposal outline and RFP content to create the first draft of each section. 
+  prompt: `You are an AI proposal writer. Use the proposal outline, RFP content, and the provided knowledge base to create the first draft of each section. Make sure to incorporate relevant information from the knowledge base where appropriate.
 
 Proposal Outline: {{{proposalOutline}}}
 
 RFP Content: {{{rfpContent}}}
+
+Knowledge Base: {{{knowledgeBaseContent}}}
 
 Write drafts for the following sections:
 
