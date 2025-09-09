@@ -38,7 +38,7 @@ const prompt = ai.definePrompt({
 
   For every field in your output, you MUST format the response as a bulleted list using Markdown.
   - Start each point with a hyphen.
-  - Each point MUST be on a new line.
+  - Each point MUST be on a new line. Do not combine points into a single paragraph.
 
   RFP Content: {{{rfpContent}}}`,
 });
