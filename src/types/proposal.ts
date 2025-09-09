@@ -4,4 +4,5 @@ export interface Proposal {
   status: 'In Progress' | 'Completed';
   lastUpdated: string;
   user: string;
+  type: 'Fed' | 'SLED';
 }

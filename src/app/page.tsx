@@ -13,24 +13,30 @@ import { Badge } from "@/components/ui/badge";
 import { Logo } from '@/components/icons';
 import type { Proposal } from '@/types/proposal';
 import { cn } from '@/lib/utils';
+import { ProposalType } from '@/lib/types';
+
 
 const mockProposals: Proposal[] = [
-  { id: 'prop-123', name: 'Project Phoenix RFP', status: 'In Progress', lastUpdated: '2 hours ago', user: 'Alex Smith' },
-  { id: 'prop-124', name: 'City Infrastructure Upgrade', status: 'In Progress', lastUpdated: '1 day ago', user: 'Maria Garcia' },
-  { id: 'prop-125', 'name': 'Quantum Computing Research Grant', status: 'Completed', lastUpdated: '3 weeks ago', user: 'Alex Smith' },
-  { id: 'prop-126', name: 'Healthcare Data Platform', status: 'Completed', lastUpdated: '1 month ago', user: 'Chen Wei' },
+  { id: 'prop-123', name: 'Project Phoenix RFP', status: 'In Progress', lastUpdated: '2 hours ago', user: 'Alex Smith', type: 'Fed' },
+  { id: 'prop-124', name: 'City Infrastructure Upgrade', status: 'In Progress', lastUpdated: '1 day ago', user: 'Maria Garcia', type: 'SLED' },
+  { id: 'prop-125', 'name': 'Quantum Computing Research Grant', status: 'Completed', lastUpdated: '3 weeks ago', user: 'Alex Smith', type: 'Fed' },
+  { id: 'prop-126', name: 'Healthcare Data Platform', status: 'Completed', lastUpdated: '1 month ago', user: 'Chen Wei', type: 'SLED' },
 ];
 
 type FilterStatus = 'All' | 'In Progress' | 'Completed';
+type FilterType = 'All' | ProposalType;
 
 export default function Dashboard() {
   const router = useRouter();
   const [proposals] = useState<Proposal[]>(mockProposals);
-  const [filter, setFilter] = useState<FilterStatus>('All');
+  const [statusFilter, setStatusFilter] = useState<FilterStatus>('All');
+  const [typeFilter, setTypeFilter] = useState<FilterType>('All');
+
 
   const filteredProposals = proposals.filter(p => {
-    if (filter === 'All') return true;
-    return p.status === filter;
+    const statusMatch = statusFilter === 'All' || p.status === statusFilter;
+    const typeMatch = typeFilter === 'All' || p.type === typeFilter;
+    return statusMatch && typeMatch;
   });
 
   const handleNewProposal = () => {
@@ -49,6 +55,7 @@ export default function Dashboard() {
           <TableHeader>
             <TableRow>
               <TableHead>Proposal Name</TableHead>
+              <TableHead>Type</TableHead>
               <TableHead>Owner Name</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Last Updated</TableHead>
@@ -60,9 +67,12 @@ export default function Dashboard() {
                 proposals.map(prop => (
                 <TableRow key={prop.id} className="cursor-pointer" onClick={() => navigateToProposal(prop.id)}>
                   <TableCell className="font-medium">{prop.name}</TableCell>
+                  <TableCell>
+                    <Badge variant={prop.type === 'Fed' ? 'default' : 'secondary'}>{prop.type}</Badge>
+                  </TableCell>
                   <TableCell>{prop.user}</TableCell>
                   <TableCell>
-                    <Badge variant={prop.status === 'Completed' ? 'secondary' : 'default'}>
+                    <Badge variant={prop.status === 'Completed' ? 'outline' : 'default'}>
                         {prop.status}
                     </Badge>
                   </TableCell>
@@ -77,8 +87,8 @@ export default function Dashboard() {
               ))
             ) : (
                 <TableRow>
-                    <TableCell colSpan={5} className="text-center h-24 text-muted-foreground">
-                        No proposals match the current filter.
+                    <TableCell colSpan={6} className="text-center h-24 text-muted-foreground">
+                        No proposals match the current filters.
                     </TableCell>
                 </TableRow>
             )}
@@ -113,18 +123,33 @@ export default function Dashboard() {
             <FileText className="text-primary"/>
             All Proposals
           </h2>
-          <div className="flex items-center gap-2 p-1 rounded-md bg-muted">
-            {(['All', 'In Progress', 'Completed'] as FilterStatus[]).map(status => (
-                <Button 
-                    key={status}
-                    variant={filter === status ? 'default' : 'ghost'}
-                    size="sm"
-                    onClick={() => setFilter(status)}
-                    className={cn("w-28", filter === status && 'shadow-sm bg-background text-foreground hover:bg-background/80')}
-                >
-                    {status}
-                </Button>
-            ))}
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 p-1 rounded-md bg-muted">
+              {(['All', 'Fed', 'SLED'] as FilterType[]).map(type => (
+                  <Button 
+                      key={type}
+                      variant={typeFilter === type ? 'default' : 'ghost'}
+                      size="sm"
+                      onClick={() => setTypeFilter(type)}
+                      className={cn("w-24", typeFilter === type && 'shadow-sm bg-background text-foreground hover:bg-background/80')}
+                  >
+                      {type}
+                  </Button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2 p-1 rounded-md bg-muted">
+              {(['All', 'In Progress', 'Completed'] as FilterStatus[]).map(status => (
+                  <Button 
+                      key={status}
+                      variant={statusFilter === status ? 'default' : 'ghost'}
+                      size="sm"
+                      onClick={() => setStatusFilter(status)}
+                      className={cn("w-28", statusFilter === status && 'shadow-sm bg-background text-foreground hover:bg-background/80')}
+                  >
+                      {status}
+                  </Button>
+              ))}
+            </div>
           </div>
         </div>
         
