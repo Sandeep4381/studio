@@ -12,7 +12,7 @@ export type {
   GenerateProposalOutlineOutput,
 };
 
-export type KnowledgeCategory = 'Fed' | 'SLED' | 'Common';
+export type KnowledgeCategory = 'Fed' | 'SLED' | 'General';
 export type ProposalType = 'Fed' | 'SLED';
 
 export type KnowledgeItem = {
@@ -32,3 +32,5 @@ export type OutlineSection = {
   title: string;
   description: string;
 };
+
+    

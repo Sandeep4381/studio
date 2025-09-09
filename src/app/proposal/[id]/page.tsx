@@ -85,7 +85,7 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
     setProposalName(name);
     
     // Filter knowledge base based on proposal type
-    const filteredKb = knowledgeBase.filter(item => item.category === 'Common' || item.category === type);
+    const filteredKb = knowledgeBase.filter(item => item.category === 'General' || item.category === type);
     const kbContent = filteredKb.map(item => item.content).join('\n\n');
     setRelevantKb(kbContent);
 
@@ -194,3 +194,5 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
     </div>
   );
 }
+
+    

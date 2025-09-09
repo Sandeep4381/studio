@@ -18,26 +18,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import type { KnowledgeCategory, KnowledgeItem } from '@/lib/types';
+import { MOCK_KB_CONTENT } from '@/lib/mock-data';
+
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
-
-type KnowledgeCategory = 'Fed' | 'SLED' | 'Common';
-
-type KnowledgeItem = {
-    content: string;
-    source: string;
-    type: 'manual' | 'file' | 'url';
-    category: KnowledgeCategory;
-};
-
-const MOCK_KB_CONTENT: KnowledgeItem[] = [
-    { content: "vTech is a CMMI Level 3 certified company.", source: "manual input", type: 'manual', category: 'Fed'},
-    { content: "We hold a GSA Schedule 70 contract.", source: "manual input", type: 'manual', category: 'Fed'},
-    { content: "Our team has extensive experience with state-level procurement processes.", source: "manual input", type: 'manual', category: 'SLED'},
-    { content: "vTech is a leading provider of innovative software solutions, specializing in cloud-native application development, enterprise-grade AI integration, and scalable data platforms. With over 15 years of experience, we have successfully delivered more than 200 projects for Fortune 500 companies.", source: "manual input", type: 'manual', category: 'Common'},
-    { content: "Our core competencies include: React, Next.js, TypeScript, Python, and Google Cloud Platform (GCP). We are a certified Google Cloud Partner.", source: "manual input", type: 'manual', category: 'Common' },
-    { content: "Our project management methodology is based on Agile principles, ensuring iterative development, transparent communication, and on-time delivery. We use Jira for tracking and have a 98% client satisfaction rate.", source: "manual input", type: 'manual', category: 'Common' }
-];
 
 const getIconForType = (type: KnowledgeItem['type']) => {
     switch (type) {
@@ -52,7 +37,7 @@ const getCategoryBadgeVariant = (category: KnowledgeCategory) => {
     switch(category) {
         case 'Fed': return 'default';
         case 'SLED': return 'secondary';
-        case 'Common': return 'outline';
+        case 'General': return 'outline';
         default: return 'outline';
     }
 }
@@ -64,7 +49,7 @@ export default function KnowledgeBasePage() {
     const [newItem, setNewItem] = useState('');
     const [url, setUrl] = useState('');
     const [isFetchingUrl, setIsFetchingUrl] = useState(false);
-    const [currentCategory, setCurrentCategory] = useState<KnowledgeCategory>('Common');
+    const [currentCategory, setCurrentCategory] = useState<KnowledgeCategory>('General');
 
     const handleAddItem = () => {
         if (newItem.trim()) {
@@ -140,7 +125,7 @@ export default function KnowledgeBasePage() {
     
     const AddDataFooter = ({onAdd}: {onAdd?: () => void}) => (
         <div className="flex flex-col sm:flex-row justify-between items-center gap-4 pt-4 border-t mt-4">
-            <RadioGroup defaultValue="Common" value={currentCategory} onValueChange={(value: KnowledgeCategory) => setCurrentCategory(value)} className="flex items-center gap-4">
+            <RadioGroup defaultValue="General" value={currentCategory} onValueChange={(value: KnowledgeCategory) => setCurrentCategory(value)} className="flex items-center gap-4">
                 <Label className="font-semibold">Category:</Label>
                 <div className="flex items-center space-x-2">
                     <RadioGroupItem value="Fed" id="r-fed" />
@@ -151,8 +136,8 @@ export default function KnowledgeBasePage() {
                     <Label htmlFor="r-sled">SLED</Label>
                 </div>
                 <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="Common" id="r-common" />
-                    <Label htmlFor="r-common">Common</Label>
+                    <RadioGroupItem value="General" id="r-general" />
+                    <Label htmlFor="r-general">General</Label>
                 </div>
             </RadioGroup>
             {onAdd && (
@@ -183,7 +168,7 @@ export default function KnowledgeBasePage() {
                             <BookText className="w-8 h-8 text-primary" />
                             <div>
                                 <CardTitle className="text-2xl">Knowledge Base</CardTitle>
-                                <CardDescription>Manage your company's boilerplate data for Fed, SLED, and Common use. This information improves proposal generation.</CardDescription>
+                                <CardDescription>Manage your company's boilerplate data for Fed, SLED, and General use. This information improves proposal generation.</CardDescription>
                             </div>
                         </div>
                     </CardHeader>
@@ -282,3 +267,5 @@ export default function KnowledgeBasePage() {
         </div>
     );
 }
+
+    
