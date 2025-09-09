@@ -16,16 +16,22 @@ const GenerateClientProfileInputSchema = z.object({
   rfpContent: z
     .string()
     .describe('The content of the RFP document.'),
+  knowledgeBaseContent: z.string().optional().describe('Relevant content from the knowledge base to incorporate into the profile.'),
 });
 export type GenerateClientProfileInput = z.infer<typeof GenerateClientProfileInputSchema>;
 
+const SectionSchema = z.object({
+    content: z.string().describe("The analysis for the section. MUST be a bulleted list using Markdown (e.g., '- Item 1\\n- Item 2'). Each point MUST be on a new line."),
+    source: z.enum(['AI-generated', 'Knowledge Base']).describe('The primary source of the content for this section.'),
+});
+
 const GenerateClientProfileOutputSchema = z.object({
-  clientProfile: z.string().describe("Client's mission, strategic priorities, or digital goals from recent plans. Technology strategy, IT roadmaps, modernization focus. Leadership structure or recent statements aligning to RFP. MUST be a bulleted list using Markdown. Each point MUST be on a new line."),
-  incumbentVendors: z.string().describe("Current or past vendor(s) for similar work, including contract number, duration, value, and performance indicators. MUST be a bulleted list using Markdown. Each point MUST be on a new line. Example: '- XYZ Technologies has delivered helpdesk services under Contract #ABC123 since 2021; reports show 98% SLA compliance. (Source: [link])'"),
-  knownCompetitors: z.string().describe("Firms who have bid or are likely to bid, their strengths/weaknesses, and any teaming activity. MUST be a bulleted list using Markdown. Each point MUST be on a new line. Example: '- ABC Corp regularly partners with AWS for cloud RFPs and uses offshore delivery centers to undercut pricing. (Source: [link])'"),
-  painPoints: z.string().describe("Public complaints, audits, user dissatisfaction, or legislative/regulatory triggers for the procurement. MUST be a bulleted list using Markdown. Each point MUST be on a new line. Example: '- 2022 audit flagged gaps in cybersecurity logging and delayed patch management. (Source: [link])'"),
-  stakeholderLandscape: z.string().describe("Key officials, IT leadership, program managers, their roles, and budgetary or political influences. MUST be a bulleted list using Markdown. Each point MUST be on a new line. Example: '- CIO Jane Doe emphasized digital equity for rural users in March 2024 legislative hearing. (Source: [link])'"),
-  strategicTakeaways: z.string().describe("3-5 actionable win themes vTech should prioritize, including value themes, differentiators, and price-to-win strategies. MUST be a bulleted list using Markdown. Each point MUST be on a new line. Example: '- Emphasize our SBA 8(a) status and low-risk delivery proven with the City of Jacksonville IT Helpdesk project.'"),
+  clientProfile: SectionSchema,
+  incumbentVendors: SectionSchema,
+  knownCompetitors: SectionSchema,
+  painPoints: SectionSchema,
+  stakeholderLandscape: SectionSchema,
+  strategicTakeaways: SectionSchema,
 });
 export type GenerateClientProfileOutput = z.infer<typeof GenerateClientProfileOutputSchema>;
 
@@ -44,6 +50,9 @@ Use only real, cited data if possible. Keep writing clear, concise, and strategi
 For every field in your output, you MUST format the response as a bulleted list using Markdown.
 - Start each point with a hyphen.
 - Each point MUST be on a new line. Do not combine points into a single paragraph.
+
+When knowledge base content is provided, you must use it to inform your analysis, especially for the Strategic Takeaways section by aligning them with vTech's capabilities.
+For each section, determine the primary source of the information. If the section is mostly an objective analysis of the RFP, set the 'source' to 'AI-generated'. If the section's insights are directly derived from the provided knowledge base (e.g., creating win themes based on company strengths), set the 'source' to 'Knowledge Base'.
 
 Analyze the RFP content and provide the following information:
 
@@ -84,7 +93,13 @@ Analyze the RFP content and provide the following information:
     *   Example: “Emphasize our SBA 8(a) status and low-risk delivery proven with the City of Jacksonville IT Helpdesk project.”
 
 RFP Content:
-{{{rfpContent}}}`,
+{{{rfpContent}}}
+
+{{#if knowledgeBaseContent}}
+Knowledge Base:
+{{{knowledgeBaseContent}}}
+{{/if}}
+`,
 });
 
 const generateClientProfileFlow = ai.defineFlow(

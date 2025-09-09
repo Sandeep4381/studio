@@ -26,6 +26,8 @@ import { Logo } from '@/components/icons';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { MOCK_KB_CONTENT } from '@/lib/mock-data';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 
 type LoadingStates = {
   analysis: boolean;
@@ -52,6 +54,8 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
   
   const [knowledgeBase] = useState<KnowledgeItem[]>(MOCK_KB_CONTENT);
   const [relevantKb, setRelevantKb] = useState<string>('');
+  const [useKnowledgeBase, setUseKnowledgeBase] = useState<boolean>(true);
+
 
   const [analysisResult, setAnalysisResult] =
     useState<AnalyzeRFPContentOutput | null>(null);
@@ -84,22 +88,27 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
     setRfpContent(content);
     setProposalName(name);
     
-    // Filter knowledge base based on proposal type
     const filteredKb = knowledgeBase.filter(item => item.category === 'General' || item.category === type);
     const kbContent = filteredKb.map(item => item.content).join('\n\n');
     setRelevantKb(kbContent);
 
     setIsRfpSubmitted(true);
+    triggerAnalysisAndCapture(content, kbContent);
+  };
+  
+  const triggerAnalysisAndCapture = async (content: string, kbContent: string) => {
     setIsLoading({ analysis: true, capture: true, outline: true, draft: false });
     setAnalysisResult(null);
     setCaptureResult(null);
     setProposalDraft(null);
     setChatMessages([]);
 
+    const kbPayload = useKnowledgeBase ? kbContent : undefined;
+
     try {
       const [analysis, capture] = await Promise.all([
-        analyzeRFPContent({ rfpContent: content }),
-        generateClientProfile({ rfpContent: content }),
+        analyzeRFPContent({ rfpContent: content, knowledgeBaseContent: kbPayload }),
+        generateClientProfile({ rfpContent: content, knowledgeBaseContent: kbPayload }),
       ]);
       setAnalysisResult(analysis);
       setCaptureResult(capture);
@@ -111,11 +120,19 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
         description:
           'There was an error processing the RFP content. Please try again.',
       });
-      setIsRfpSubmitted(false); // Go back to input screen on error
+      // Don't reset the whole submission, just show error
     } finally {
       setIsLoading((prev) => ({ ...prev, analysis: false, capture: false, outline: false }));
     }
-  };
+  }
+  
+  useEffect(() => {
+    if(isRfpSubmitted) {
+        triggerAnalysisAndCapture(rfpContent, relevantKb);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [useKnowledgeBase, isRfpSubmitted]);
+
 
   const handleGenerateDraft = async (proposalOutline: string) => {
     setIsLoading((prev) => ({ ...prev, draft: true }));
@@ -125,7 +142,7 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
       const draft = await draftProposalSections({
         rfpContent,
         proposalOutline,
-        knowledgeBaseContent: relevantKb,
+        knowledgeBaseContent: relevantKb, // Draft always uses KB
       });
       setProposalDraft(draft);
     } catch (error) {
@@ -152,7 +169,11 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
           <h1 className="text-xl font-semibold tracking-tighter">{proposalName}</h1>
         </div>
         {isRfpSubmitted && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center space-x-2">
+                <Switch id="use-kb" checked={useKnowledgeBase} onCheckedChange={setUseKnowledgeBase} disabled={isLoading.analysis || isLoading.capture}/>
+                <Label htmlFor="use-kb">Use Knowledge Base</Label>
+            </div>
             <Button onClick={() => setIsChatOpen(true)}>
               <MessageSquare className="w-4 h-4 mr-2" />
               Chat with RFP

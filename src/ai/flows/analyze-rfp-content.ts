@@ -12,15 +12,22 @@ import {z} from 'genkit';
 
 const AnalyzeRFPContentInputSchema = z.object({
   rfpContent: z.string().describe('The content of the RFP document.'),
+  knowledgeBaseContent: z.string().optional().describe('Relevant content from the knowledge base to incorporate into the analysis.'),
 });
 export type AnalyzeRFPContentInput = z.infer<typeof AnalyzeRFPContentInputSchema>;
 
+const SectionSchema = z.object({
+    content: z.string().describe("The analysis for the section. MUST be a bulleted list using Markdown (e.g., '- Item 1\\n- Item 2'). Each point MUST be on a new line."),
+    source: z.enum(['AI-generated', 'Knowledge Base']).describe('The primary source of the content for this section.'),
+});
+
+
 const AnalyzeRFPContentOutputSchema = z.object({
-  requirements: z.string().describe("Key requirements from the RFP. MUST be a bulleted list using Markdown (e.g., '- Requirement 1\\n- Requirement 2'). Each point MUST be on a new line."),
-  scope: z.string().describe("The scope of the project. MUST be a bulleted list using Markdown (e.g., '- Scope item 1\\n- Scope item 2'). Each point MUST be on a new line."),
-  deadlines: z.string().describe("Important project deadlines. MUST be a bulleted list using Markdown (e.g., '- Deadline 1\\n- Deadline 2'). Each point MUST be on a new line."),
-  evaluationCriteria: z.string().describe("The proposal evaluation criteria. MUST be a bulleted list using Markdown (e.g., '- Criterion 1\\n- Criterion 2'). Each point MUST be on a new line."),
-  gapAnalysis: z.string().describe("A gap analysis of RFP requirements vs. typical capabilities. MUST be a bulleted list using Markdown (e.g., '- Gap 1\\n- Gap 2'). Each point MUST be on a new line."),
+  requirements: SectionSchema,
+  scope: SectionSchema,
+  deadlines: SectionSchema,
+  evaluationCriteria: SectionSchema,
+  gapAnalysis: SectionSchema,
 });
 export type AnalyzeRFPContentOutput = z.infer<typeof AnalyzeRFPContentOutputSchema>;
 
@@ -40,7 +47,16 @@ const prompt = ai.definePrompt({
   - Start each point with a hyphen.
   - Each point MUST be on a new line. Do not combine points into a single paragraph.
 
-  RFP Content: {{{rfpContent}}}`,
+  When knowledge base content is provided, you should use it to inform your analysis, especially for the Gap Analysis section.
+  For each section, determine the primary source of the information. If the section is mostly standard analysis of the RFP, set the 'source' to 'AI-generated'. If the section's insights are directly derived from the provided knowledge base (e.g., comparing RFP requirements to company capabilities for the gap analysis), set the 'source' to 'Knowledge Base'.
+
+  RFP Content: {{{rfpContent}}}
+  
+  {{#if knowledgeBaseContent}}
+  Knowledge Base:
+  {{{knowledgeBaseContent}}}
+  {{/if}}
+  `,
 });
 
 const analyzeRFPContentFlow = ai.defineFlow(

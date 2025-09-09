@@ -15,7 +15,8 @@ import type {
   GenerateClientProfileOutput,
   DraftProposalSectionsOutput,
   OutlineSection,
-  ProposalSection
+  ProposalSection,
+  AnalysisSection,
 } from '@/lib/types';
 import { generateProposalOutline } from '@/ai/flows/generate-proposal-outline';
 import {
@@ -69,18 +70,28 @@ type ResultsDisplayProps = {
   knowledgeBaseContent: string;
 };
 
+const SectionSourceBadge = ({ source }: { source: AnalysisSection['source'] }) => (
+    <Badge variant={source === 'Knowledge Base' ? 'default' : 'secondary'} className='text-xs absolute top-3 right-4'>
+        {source === 'Knowledge Base' ? <Database className="w-3 h-3 mr-1.5" /> : <BrainCircuit className="w-3 h-3 mr-1.5" />}
+        {source}
+    </Badge>
+);
+
 const SectionCard = ({
   title,
   children,
   isLoading,
+  source,
 }: {
   title: string;
   children: React.ReactNode;
   isLoading: boolean;
+  source?: AnalysisSection['source'];
 }) => (
-  <Card>
+  <Card className="relative">
     <CardHeader>
-      <CardTitle className="text-lg">{title}</CardTitle>
+      <CardTitle className="text-lg pr-28">{title}</CardTitle>
+      {source && !isLoading && <SectionSourceBadge source={source} />}
     </CardHeader>
     <CardContent className="prose prose-sm dark:prose-invert max-w-none">
       {isLoading ? (
@@ -104,20 +115,20 @@ const AnalysisContent = ({
   isLoading: boolean;
 }) => (
   <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-2">
-    <SectionCard title="Key Requirements" isLoading={isLoading}>
-      {result?.requirements}
+    <SectionCard title="Key Requirements" isLoading={isLoading} source={result?.requirements.source}>
+      {result?.requirements.content}
     </SectionCard>
-    <SectionCard title="Project Scope" isLoading={isLoading}>
-      {result?.scope}
+    <SectionCard title="Project Scope" isLoading={isLoading} source={result?.scope.source}>
+      {result?.scope.content}
     </SectionCard>
-    <SectionCard title="Important Deadlines" isLoading={isLoading}>
-      {result?.deadlines}
+    <SectionCard title="Important Deadlines" isLoading={isLoading} source={result?.deadlines.source}>
+      {result?.deadlines.content}
     </SectionCard>
-    <SectionCard title="Evaluation Criteria" isLoading={isLoading}>
-      {result?.evaluationCriteria}
+    <SectionCard title="Evaluation Criteria" isLoading={isLoading} source={result?.evaluationCriteria.source}>
+      {result?.evaluationCriteria.content}
     </SectionCard>
-    <SectionCard title="Gap Analysis" isLoading={isLoading}>
-      {result?.gapAnalysis}
+    <SectionCard title="Gap Analysis" isLoading={isLoading} source={result?.gapAnalysis.source}>
+      {result?.gapAnalysis.content}
     </SectionCard>
   </div>
 );
@@ -130,23 +141,23 @@ const CaptureContent = ({
   isLoading: boolean;
 }) => (
     <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-2">
-    <SectionCard title="Client Profile" isLoading={isLoading}>
-      {result?.clientProfile}
+    <SectionCard title="Client Profile" isLoading={isLoading} source={result?.clientProfile.source}>
+      {result?.clientProfile.content}
     </SectionCard>
-    <SectionCard title="Pain Points / Gaps" isLoading={isLoading}>
-      {result?.painPoints}
+    <SectionCard title="Pain Points / Gaps" isLoading={isLoading} source={result?.painPoints.source}>
+      {result?.painPoints.content}
     </SectionCard>
-    <SectionCard title="Incumbent Vendor(s)" isLoading={isLoading}>
-      {result?.incumbentVendors}
+    <SectionCard title="Incumbent Vendor(s)" isLoading={isLoading} source={result?.incumbentVendors.source}>
+      {result?.incumbentVendors.content}
     </SectionCard>
-    <SectionCard title="Known Competitors" isLoading={isLoading}>
-      {result?.knownCompetitors}
+    <SectionCard title="Known Competitors" isLoading={isLoading} source={result?.knownCompetitors.source}>
+      {result?.knownCompetitors.content}
     </SectionCard>
-    <SectionCard title="Stakeholder Landscape" isLoading={isLoading}>
-      {result?.stakeholderLandscape}
+    <SectionCard title="Stakeholder Landscape" isLoading={isLoading} source={result?.stakeholderLandscape.source}>
+      {result?.stakeholderLandscape.content}
     </SectionCard>
-    <SectionCard title="Strategic Takeaways" isLoading={isLoading}>
-      {result?.strategicTakeaways}
+    <SectionCard title="Strategic Takeaways" isLoading={isLoading} source={result?.strategicTakeaways.source}>
+      {result?.strategicTakeaways.content}
     </SectionCard>
   </div>
 );
@@ -187,9 +198,10 @@ const OutlineContent = ({
     }
 
     useEffect(() => {
-        if(rfpContent && knowledgeBaseContent) {
+        if(rfpContent) {
             fetchOutline();
         }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [rfpContent, knowledgeBaseContent]);
 
 
@@ -359,6 +371,7 @@ const DraftContent = ({
   isLoading: boolean;
 }) => {
   const [showSources, setShowSources] = useState(false);
+  const { toast } = useToast();
 
   if (isLoading) {
     return (
@@ -482,10 +495,12 @@ export function ResultsDisplay({
         <TabsTrigger value="analysis" className="py-2.5">
           <FileText className="w-4 h-4 mr-2" />
           Analysis
+           {isLoading.analysis && <Loader2 className="w-4 h-4 ml-2 animate-spin" />}
         </TabsTrigger>
         <TabsTrigger value="capture" className="py-2.5">
           <Target className="w-4 h-4 mr-2" />
           Capture
+           {isLoading.capture && <Loader2 className="w-4 h-4 ml-2 animate-spin" />}
         </TabsTrigger>
         <TabsTrigger value="outline" className="py-2.5">
           <FileSignature className="w-4 h-4 mr-2" />
