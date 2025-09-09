@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -7,6 +8,7 @@ import { FileText, Loader2, Sparkles, Upload } from 'lucide-react';
 import React, { useState, useRef } from 'react';
 import * as pdfjs from 'pdfjs-dist';
 import mammoth from 'mammoth';
+import { nanoid } from 'nanoid';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -31,7 +33,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { ProposalType } from '@/lib/types';
+import type { ProposalType, AttachedDocument } from '@/lib/types';
 
 
 // The workerSrc property is required for pdfjs-dist
@@ -48,14 +50,14 @@ const formSchema = z.object({
 });
 
 type RfpInputFormProps = {
-  onSubmit: (content: string, name: string, type: ProposalType) => void;
+  onSubmit: (content: string, name: string, type: ProposalType, initialDoc?: AttachedDocument) => void;
   isProcessing: boolean;
 };
 
 export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [fileName, setFileName] = useState('');
+  const [uploadedFile, setUploadedFile] = useState<AttachedDocument | null>(null);
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -68,7 +70,19 @@ export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      setFileName(file.name);
+      let fileType: AttachedDocument['type'] = 'other';
+      if (file.type === 'application/pdf') fileType = 'pdf';
+      else if (file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') fileType = 'docx';
+      else if (file.type === 'text/plain') fileType = 'txt';
+      
+      const newDoc: AttachedDocument = {
+          id: nanoid(),
+          name: file.name,
+          type: fileType,
+          size: `${(file.size / 1024 / 1024).toFixed(2)} MB`
+      };
+      setUploadedFile(newDoc);
+
       if (!form.getValues('proposalName')) {
         form.setValue('proposalName', file.name.replace(/\.[^/.]+$/, ""));
       }
@@ -98,7 +112,7 @@ export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
             if (fileInputRef.current) {
                 fileInputRef.current.value = "";
             }
-            setFileName('');
+            setUploadedFile(null);
             return;
         }
         form.setValue('rfpContent', text);
@@ -113,7 +127,7 @@ export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
         }
-        setFileName('');
+        setUploadedFile(null);
       }
     }
   };
@@ -121,7 +135,7 @@ export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
 
   function handleFormSubmit(values: z.infer<typeof formSchema>) {
     if (values.rfpContent && values.proposalName && values.proposalType) {
-        onSubmit(values.rfpContent, values.proposalName, values.proposalType);
+        onSubmit(values.rfpContent, values.proposalName, values.proposalType, uploadedFile || undefined);
     }
   }
 
@@ -181,7 +195,7 @@ export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
             </div>
             <Tabs defaultValue="paste" className="w-full">
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="paste">Paste Content</TabsTrigger>
+                <TabsTrigger value="paste" onClick={() => { setUploadedFile(null); if (fileInputRef.current) fileInputRef.current.value = ""; }}>Paste Content</TabsTrigger>
                 <TabsTrigger value="upload">Upload File</TabsTrigger>
               </TabsList>
               <TabsContent value="paste" className="pt-4">
@@ -207,8 +221,8 @@ export function RfpInputForm({ onSubmit, isProcessing }: RfpInputFormProps) {
                 <div className="flex items-center justify-center w-full">
                     <label htmlFor="dropzone-file" className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer bg-muted/50 hover:bg-muted">
                         <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                            {fileName ? (
-                                <p className="font-semibold text-primary">{fileName}</p>
+                            {uploadedFile ? (
+                                <p className="font-semibold text-primary">{uploadedFile.name}</p>
                             ) : (
                                 <>
                                     <Upload className="w-8 h-8 mb-4 text-muted-foreground" />

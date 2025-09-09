@@ -89,9 +89,13 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
   }, [isNew, id]);
 
 
-  const handleRfpSubmit = async (content: string, name: string, type: ProposalType) => {
+  const handleRfpSubmit = (content: string, name: string, type: ProposalType, initialDoc?: AttachedDocument) => {
     setRfpContent(content);
     setProposalName(name);
+
+    if (initialDoc) {
+        setAttachedDocs([initialDoc]);
+    }
     
     const filteredKb = knowledgeBase.filter(item => item.category === 'General' || item.category === type);
     const kbContent = filteredKb.map(item => item.content).join('\n\n');
