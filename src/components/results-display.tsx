@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -190,8 +191,20 @@ const ComplianceContent = ({
         )
     }
 
+    if (!result) {
+        return (
+             <div className="flex flex-col items-center justify-center text-center py-12 border-dashed border-2 rounded-lg bg-muted/20">
+                <ListChecks className="w-16 h-16 text-muted-foreground/50 mb-4" />
+                <h3 className="text-xl font-semibold">No Compliance Matrix Data</h3>
+                <p className="text-muted-foreground mt-2">
+                  The compliance matrix could not be generated. This may happen if the RFP analysis fails.
+                </p>
+            </div>
+        )
+    }
+
     return (
-        <ComplianceMatrix data={result?.complianceMatrix || []} />
+        <ComplianceMatrix data={result.complianceMatrix} />
     )
 };
 
@@ -581,3 +594,5 @@ export function ResultsDisplay({
     </Tabs>
   );
 }
+
+    
