@@ -26,8 +26,6 @@ import { Logo } from '@/components/icons';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { MOCK_KB_CONTENT } from '@/lib/mock-data';
-import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
 
 type LoadingStates = {
   analysis: boolean;
@@ -54,7 +52,6 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
   
   const [knowledgeBase] = useState<KnowledgeItem[]>(MOCK_KB_CONTENT);
   const [relevantKb, setRelevantKb] = useState<string>('');
-  const [useKnowledgeBase, setUseKnowledgeBase] = useState<boolean>(true);
 
 
   const [analysisResult, setAnalysisResult] =
@@ -103,12 +100,10 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
     setProposalDraft(null);
     setChatMessages([]);
 
-    const kbPayload = useKnowledgeBase ? kbContent : undefined;
-
     try {
       const [analysis, capture] = await Promise.all([
-        analyzeRFPContent({ rfpContent: content, knowledgeBaseContent: kbPayload }),
-        generateClientProfile({ rfpContent: content, knowledgeBaseContent: kbPayload }),
+        analyzeRFPContent({ rfpContent: content, knowledgeBaseContent: kbContent }),
+        generateClientProfile({ rfpContent: content, knowledgeBaseContent: kbContent }),
       ]);
       setAnalysisResult(analysis);
       setCaptureResult(capture);
@@ -125,13 +120,6 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
       setIsLoading((prev) => ({ ...prev, analysis: false, capture: false, outline: false }));
     }
   }
-  
-  useEffect(() => {
-    if(isRfpSubmitted) {
-        triggerAnalysisAndCapture(rfpContent, relevantKb);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [useKnowledgeBase, isRfpSubmitted]);
 
 
   const handleGenerateDraft = async (proposalOutline: string) => {
@@ -170,10 +158,6 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
         </div>
         {isRfpSubmitted && (
           <div className="flex items-center gap-4">
-            <div className="flex items-center space-x-2">
-                <Switch id="use-kb" checked={useKnowledgeBase} onCheckedChange={setUseKnowledgeBase} disabled={isLoading.analysis || isLoading.capture}/>
-                <Label htmlFor="use-kb">Use Knowledge Base</Label>
-            </div>
             <Button onClick={() => setIsChatOpen(true)}>
               <MessageSquare className="w-4 h-4 mr-2" />
               Chat with RFP
