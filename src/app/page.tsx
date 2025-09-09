@@ -68,7 +68,7 @@ export default function Dashboard() {
                   </TableCell>
                   <TableCell>{prop.lastUpdated}</TableCell>
                   <TableCell className="text-center">
-                    <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); navigateToProposal(prop.id)}}>
+                    <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); navigateToProposal(prop.id); }}>
                       View / Edit
                       <ChevronRight className="w-4 h-4 ml-2" />
                     </Button>
