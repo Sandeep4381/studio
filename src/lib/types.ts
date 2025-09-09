@@ -45,3 +45,10 @@ export type AnalysisSection = {
   content: string;
   source: 'AI-generated' | 'Knowledge Base';
 }
+
+export type AttachedDocument = {
+    id: string;
+    name: string;
+    type: 'pdf' | 'docx' | 'txt' | 'other';
+    size: string;
+}

@@ -15,7 +15,8 @@ import type {
   DraftProposalSectionsOutput,
   ChatMessage,
   KnowledgeItem,
-  ProposalType
+  ProposalType,
+  AttachedDocument,
 } from '@/lib/types';
 
 import { Button } from '@/components/ui/button';
@@ -26,6 +27,7 @@ import { Logo } from '@/components/icons';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { MOCK_KB_CONTENT } from '@/lib/mock-data';
+import { AttachedDocuments } from '@/components/attached-documents';
 
 type LoadingStates = {
   analysis: boolean;
@@ -63,6 +65,7 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
 
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [attachedDocs, setAttachedDocs] = useState<AttachedDocument[]>([]);
 
   const { toast } = useToast();
   
@@ -70,12 +73,17 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
     if (isNew) {
       setProposalName(`New Proposal`);
       setIsRfpSubmitted(false);
+      setAttachedDocs([]);
     } else {
       // In a real app, you would fetch existing proposal data here based on the proposal's ID
       // For this mock, we'll just set some placeholder data.
       setProposalName(`Proposal ${id}`);
       setRfpContent("This is existing RFP content for a previously created proposal. The analysis would normally be pre-loaded.");
       setIsRfpSubmitted(true);
+      setAttachedDocs([
+          { id: 'doc1', name: 'Original_RFP.pdf', type: 'pdf', size: '2.3 MB'},
+          { id: 'doc2', name: 'Technical_Diagrams.docx', type: 'docx', size: '5.1 MB'}
+      ]);
       // You would also fetch and set analysisResult, captureResult, etc.
     }
   }, [isNew, id]);
@@ -167,8 +175,8 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
       </header>
 
       <main
-        className={`flex-1 w-full max-w-6xl mx-auto p-4 md:p-8 transition-all duration-300 ${
-          !isRfpSubmitted ? 'flex items-center justify-center' : ''
+        className={`flex-1 w-full mx-auto p-4 md:p-8 transition-all duration-300 ${
+          !isRfpSubmitted ? 'flex items-center justify-center max-w-6xl' : ''
         }`}
       >
         {!isRfpSubmitted ? (
@@ -177,15 +185,22 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
             isProcessing={isLoading.analysis || isLoading.capture}
           />
         ) : (
-          <ResultsDisplay
-            analysisResult={analysisResult}
-            captureResult={captureResult}
-            proposalDraft={proposalDraft}
-            onGenerateDraft={handleGenerateDraft}
-            isLoading={isLoading}
-            rfpContent={rfpContent}
-            knowledgeBaseContent={relevantKb}
-          />
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 w-full max-w-screen-2xl mx-auto">
+                <div className='xl:col-span-8 2xl:col-span-9'>
+                    <ResultsDisplay
+                        analysisResult={analysisResult}
+                        captureResult={captureResult}
+                        proposalDraft={proposalDraft}
+                        onGenerateDraft={handleGenerateDraft}
+                        isLoading={isLoading}
+                        rfpContent={rfpContent}
+                        knowledgeBaseContent={relevantKb}
+                    />
+                </div>
+                 <div className="xl:col-span-4 2xl:col-span-3">
+                    <AttachedDocuments docs={attachedDocs} setDocs={setAttachedDocs} />
+                </div>
+            </div>
         )}
       </main>
 
