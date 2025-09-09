@@ -15,6 +15,7 @@ import type {
   GenerateClientProfileOutput,
   DraftProposalSectionsOutput,
   OutlineSection,
+  ProposalSection
 } from '@/lib/types';
 import { generateProposalOutline } from '@/ai/flows/generate-proposal-outline';
 import {
@@ -30,12 +31,26 @@ import {
   Download,
   GripVertical,
   RefreshCw,
+  Eye,
+  Database,
+  BrainCircuit
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import React, { useState, useEffect } from 'react';
 import { Input } from './ui/input';
 import { Packer, Document, Paragraph, TextRun, HeadingLevel } from 'docx';
 import { saveAs } from 'file-saver';
+import { Switch } from './ui/switch';
+import { Label } from './ui/label';
+import { Badge } from './ui/badge';
+import { cn } from '@/lib/utils';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+
 
 type LoadingStates = {
   analysis: boolean;
@@ -330,23 +345,6 @@ const OutlineContent = ({
     );
 };
 
-
-const CopyButton = ({ textToCopy }: { textToCopy: string }) => {
-    const { toast } = useToast();
-    const handleCopy = () => {
-        navigator.clipboard.writeText(textToCopy);
-        toast({
-            title: "Copied to clipboard!",
-            description: "The section content has been copied.",
-        });
-    };
-    return (
-        <Button variant="ghost" size="icon" onClick={handleCopy} className="text-muted-foreground hover:text-foreground h-7 w-7">
-            <ClipboardCopy className="w-4 h-4" />
-        </Button>
-    );
-};
-
 const DraftContent = ({
   draft,
   isLoading,
@@ -354,6 +352,8 @@ const DraftContent = ({
   draft: DraftProposalSectionsOutput | null;
   isLoading: boolean;
 }) => {
+  const [showSources, setShowSources] = useState(false);
+
   if (isLoading) {
     return (
       <Card>
@@ -387,17 +387,49 @@ const DraftContent = ({
   }
 
   const sections = [
-    { title: 'Executive Summary', content: draft.executiveSummary },
-    { title: 'Technical Approach', content: draft.technicalApproach },
-    { title: 'Management Approach', content: draft.managementApproach },
-    { title: 'Past Performance', content: draft.pastPerformance },
-    { title: 'Appendices', content: draft.appendices },
+    { title: 'Executive Summary', data: draft.executiveSummary },
+    { title: 'Technical Approach', data: draft.technicalApproach },
+    { title: 'Management Approach', data: draft.managementApproach },
+    { title: 'Past Performance', data: draft.pastPerformance },
+    { title: 'Appendices', data: draft.appendices },
   ];
+  
+  const HighlightedContent = ({ section }: { section: ProposalSection }) => {
+    if (!showSources || section.source !== 'Knowledge Base' || section.knowledgeBaseExcerpts.length === 0) {
+      return <p className="whitespace-pre-wrap">{section.content}</p>;
+    }
+    
+    let highlightedText: (string | JSX.Element)[] = [section.content];
+
+    section.knowledgeBaseExcerpts.forEach((excerpt, i) => {
+        let tempArr: (string | JSX.Element)[] = [];
+        highlightedText.forEach(textPart => {
+            if(typeof textPart === 'string') {
+                const parts = textPart.split(excerpt);
+                parts.forEach((part, index) => {
+                    tempArr.push(part);
+                    if (index < parts.length - 1) {
+                       tempArr.push(<TooltipProvider key={`${i}-${index}`}><Tooltip><TooltipTrigger asChild><mark className="bg-primary/20 text-primary-foreground rounded-sm px-1 py-0.5">{excerpt}</mark></TooltipTrigger><TooltipContent><p>From Knowledge Base</p></TooltipContent></Tooltip></TooltipProvider>);
+                    }
+                });
+            } else {
+                tempArr.push(textPart);
+            }
+        });
+        highlightedText = tempArr;
+    });
+
+    return <p className="whitespace-pre-wrap">{highlightedText}</p>;
+  }
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className='flex-row items-center justify-between'>
         <CardTitle>Generated Proposal Draft</CardTitle>
+        <div className="flex items-center space-x-2">
+            <Switch id="show-sources" checked={showSources} onCheckedChange={setShowSources} />
+            <Label htmlFor="show-sources" className="flex items-center gap-2"><Eye className="w-4 h-4"/>Show Sources</Label>
+        </div>
       </CardHeader>
       <CardContent>
         <Accordion type="single" collapsible defaultValue="item-0">
@@ -405,12 +437,20 @@ const DraftContent = ({
             <AccordionItem value={`item-${index}`} key={index}>
               <AccordionTrigger className="text-base font-semibold hover:no-underline">
                 <div className="flex justify-between items-center w-full pr-4">
-                  {section.title}
-                  <CopyButton textToCopy={section.content} />
+                    <div className='flex items-center gap-3'>
+                        {section.title}
+                        <Badge variant={section.data.source === 'Knowledge Base' ? 'default' : 'secondary'} className='text-xs'>
+                             {section.data.source === 'Knowledge Base' ? <Database className="w-3 h-3 mr-1.5" /> : <BrainCircuit className="w-3 h-3 mr-1.5" />}
+                            {section.data.source}
+                        </Badge>
+                    </div>
+                  <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(section.data.content); toast({title: "Copied to clipboard!"})}} className="text-muted-foreground hover:text-foreground h-7 w-7">
+                    <ClipboardCopy className="w-4 h-4" />
+                  </Button>
                 </div>
               </AccordionTrigger>
-              <AccordionContent className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground whitespace-pre-wrap px-1">
-                {section.content}
+              <AccordionContent className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground px-1">
+                <HighlightedContent section={section.data} />
               </AccordionContent>
             </AccordionItem>
           ))}

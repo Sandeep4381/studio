@@ -27,12 +27,19 @@ export type DraftProposalSectionsInput = z.infer<
   typeof DraftProposalSectionsInputSchema
 >;
 
+const SectionSchema = z.object({
+    content: z.string().describe('The drafted content for the section.'),
+    source: z.enum(['AI-generated', 'Knowledge Base']).describe('The primary source of the content for this section.'),
+    knowledgeBaseExcerpts: z.array(z.string()).describe('Specific excerpts from the knowledge base that were used in this section.')
+});
+
+
 const DraftProposalSectionsOutputSchema = z.object({
-  executiveSummary: z.string().describe('Draft of the executive summary.'),
-  technicalApproach: z.string().describe('Draft of the technical approach.'),
-  managementApproach: z.string().describe('Draft of the management approach.'),
-  pastPerformance: z.string().describe('Draft of the past performance section.'),
-  appendices: z.string().describe('Draft of the appendices section.'),
+  executiveSummary: SectionSchema,
+  technicalApproach: SectionSchema,
+  managementApproach: SectionSchema,
+  pastPerformance: SectionSchema,
+  appendices: SectionSchema,
 });
 
 export type DraftProposalSectionsOutput = z.infer<
@@ -49,21 +56,23 @@ const draftProposalSectionsPrompt = ai.definePrompt({
   name: 'draftProposalSectionsPrompt',
   input: {schema: DraftProposalSectionsInputSchema},
   output: {schema: DraftProposalSectionsOutputSchema},
-  prompt: `You are an AI proposal writer. Use the proposal outline, RFP content, and the provided knowledge base to create the first draft of each section. Make sure to incorporate relevant information from the knowledge base where appropriate.
+  prompt: `You are an AI proposal writer. Your task is to draft the sections of a proposal based on a given outline, RFP content, and a knowledge base of company information.
 
-Proposal Outline: {{{proposalOutline}}}
+For each section, you must:
+1.  Write the full content for the section, making sure it addresses the requirements in the RFP and incorporates relevant information from the knowledge base.
+2.  Determine the primary source of the information. If the section is mostly standard boilerplate from the knowledge base, set the 'source' to 'Knowledge Base'. Otherwise, set it to 'AI-generated'.
+3.  If you use any information from the knowledge base, you MUST list the exact, verbatim excerpts from the knowledge base that you used in the 'knowledgeBaseExcerpts' array.
 
-RFP Content: {{{rfpContent}}}
+Proposal Outline:
+{{{proposalOutline}}}
 
-Knowledge Base: {{{knowledgeBaseContent}}}
+RFP Content: 
+{{{rfpContent}}}
 
-Write drafts for the following sections:
+Knowledge Base:
+{{{knowledgeBaseContent}}}
 
-Executive Summary:
-Technical Approach:
-Management Approach:
-Past Performance:
-Appendices:`,
+Generate the drafts for all sections now.`,
 });
 
 const draftProposalSectionsFlow = ai.defineFlow(

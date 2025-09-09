@@ -1,13 +1,15 @@
 import type { AnalyzeRFPContentOutput } from '@/ai/flows/analyze-rfp-content';
 import type { AnswerRfpQuestionsOutput } from '@/ai/flows/answer-rfp-questions';
-import type { DraftProposalSectionsOutput } from '@/ai/flows/draft-proposal-sections';
+import type { DraftProposalSectionsOutput as DraftOutput } from '@/ai/flows/draft-proposal-sections';
 import type { GenerateClientProfileOutput } from '@/ai/flows/generate-client-profile';
 import type { GenerateProposalOutlineOutput } from '@/ai/flows/generate-proposal-outline';
+
+
+export type DraftProposalSectionsOutput = DraftOutput;
 
 export type {
   AnalyzeRFPContentOutput,
   AnswerRfpQuestionsOutput,
-  DraftProposalSectionsOutput,
   GenerateClientProfileOutput,
   GenerateProposalOutlineOutput,
 };
@@ -33,4 +35,8 @@ export type OutlineSection = {
   description: string;
 };
 
-    
+export type ProposalSection = {
+  content: string;
+  source: 'AI-generated' | 'Knowledge Base';
+  knowledgeBaseExcerpts: string[];
+}

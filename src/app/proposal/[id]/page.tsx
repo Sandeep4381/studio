@@ -37,7 +37,7 @@ type LoadingStates = {
 export default function ProposalPage({ params }: { params: { id: string } }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { id } = use(params);
+  const { id } = params;
   const isNew = searchParams.get('new') === 'true';
 
   const [proposalName, setProposalName] = useState<string>('');
@@ -194,5 +194,3 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
     </div>
   );
 }
-
-    
