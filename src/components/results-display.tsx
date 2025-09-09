@@ -14,6 +14,7 @@ import type {
   AnalyzeRFPContentOutput,
   GenerateClientProfileOutput,
   DraftProposalSectionsOutput,
+  GenerateComplianceMatrixOutput,
   OutlineSection,
   ProposalSection,
   AnalysisSection,
@@ -34,7 +35,8 @@ import {
   RefreshCw,
   Eye,
   Database,
-  BrainCircuit
+  BrainCircuit,
+  ListChecks,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import React, { useState, useEffect } from 'react';
@@ -51,6 +53,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { ComplianceMatrix } from './compliance-matrix';
 
 
 type LoadingStates = {
@@ -58,12 +61,14 @@ type LoadingStates = {
   capture: boolean;
   outline: boolean;
   draft: boolean;
+  compliance: boolean;
 };
 
 type ResultsDisplayProps = {
   analysisResult: AnalyzeRFPContentOutput | null;
   captureResult: GenerateClientProfileOutput | null;
   proposalDraft: DraftProposalSectionsOutput | null;
+  complianceMatrix: GenerateComplianceMatrixOutput | null;
   onGenerateDraft: (outline: string) => void;
   isLoading: LoadingStates;
   rfpContent: string;
@@ -161,6 +166,34 @@ const CaptureContent = ({
     </SectionCard>
   </div>
 );
+
+const ComplianceContent = ({
+    result,
+    isLoading
+}: {
+    result: GenerateComplianceMatrixOutput | null;
+    isLoading: boolean;
+}) => {
+    if (isLoading) {
+        return (
+            <div className="grid gap-6">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Generating Compliance Matrix...</CardTitle>
+                    </CardHeader>
+                    <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+                        <Loader2 className="w-12 h-12 animate-spin text-primary mb-4" />
+                        <p className="text-muted-foreground">The AI is building the compliance matrix based on your RFP.</p>
+                    </CardContent>
+                </Card>
+            </div>
+        )
+    }
+
+    return (
+        <ComplianceMatrix data={result?.complianceMatrix || []} />
+    )
+};
 
 
 const OutlineContent = ({
@@ -484,6 +517,7 @@ export function ResultsDisplay({
   analysisResult,
   captureResult,
   proposalDraft,
+  complianceMatrix,
   onGenerateDraft,
   isLoading,
   rfpContent,
@@ -491,7 +525,7 @@ export function ResultsDisplay({
 }: ResultsDisplayProps) {
   return (
     <Tabs defaultValue="analysis" className="w-full">
-      <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
+      <TabsList className="grid w-full grid-cols-3 md:grid-cols-5 h-auto">
         <TabsTrigger value="analysis" className="py-2.5">
           <FileText className="w-4 h-4 mr-2" />
           Analysis
@@ -501,6 +535,11 @@ export function ResultsDisplay({
           <Target className="w-4 h-4 mr-2" />
           Capture
            {isLoading.capture && <Loader2 className="w-4 h-4 ml-2 animate-spin" />}
+        </TabsTrigger>
+        <TabsTrigger value="compliance" className="py-2.5">
+          <ListChecks className="w-4 h-4 mr-2" />
+          Compliance
+           {isLoading.compliance && <Loader2 className="w-4 h-4 ml-2 animate-spin" />}
         </TabsTrigger>
         <TabsTrigger value="outline" className="py-2.5">
           <FileSignature className="w-4 h-4 mr-2" />
@@ -524,6 +563,9 @@ export function ResultsDisplay({
       </TabsContent>
       <TabsContent value="capture" className="mt-6">
         <CaptureContent result={captureResult} isLoading={isLoading.capture} />
+      </TabsContent>
+      <TabsContent value="compliance" className="mt-6">
+        <ComplianceContent result={complianceMatrix} isLoading={isLoading.compliance} />
       </TabsContent>
       <TabsContent value="outline" className="mt-6">
         <OutlineContent 

@@ -3,11 +3,14 @@ import type { AnswerRfpQuestionsOutput } from '@/ai/flows/answer-rfp-questions';
 import type { DraftProposalSectionsOutput as DraftOutput } from '@/ai/flows/draft-proposal-sections';
 import type { GenerateClientProfileOutput as CaptureOutput } from '@/ai/flows/generate-client-profile';
 import type { GenerateProposalOutlineOutput } from '@/ai/flows/generate-proposal-outline';
+import type { GenerateComplianceMatrixOutput as ComplianceOutput, ComplianceMatrixRow as ComplianceRow } from '@/ai/flows/generate-compliance-matrix';
 
 
 export type DraftProposalSectionsOutput = DraftOutput;
 export type AnalyzeRFPContentOutput = AnalyzeOutput;
 export type GenerateClientProfileOutput = CaptureOutput;
+export type GenerateComplianceMatrixOutput = ComplianceOutput;
+export type ComplianceMatrixRow = ComplianceRow;
 
 export type {
   AnswerRfpQuestionsOutput,

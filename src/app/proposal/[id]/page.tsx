@@ -8,11 +8,14 @@ import { Bot, MessageSquare, ChevronLeft } from 'lucide-react';
 import { analyzeRFPContent } from '@/ai/flows/analyze-rfp-content';
 import { generateClientProfile } from '@/ai/flows/generate-client-profile';
 import { draftProposalSections } from '@/ai/flows/draft-proposal-sections';
+import { generateComplianceMatrix } from '@/ai/flows/generate-compliance-matrix';
+
 
 import type {
   AnalyzeRFPContentOutput,
   GenerateClientProfileOutput,
   DraftProposalSectionsOutput,
+  GenerateComplianceMatrixOutput,
   ChatMessage,
   KnowledgeItem,
   ProposalType,
@@ -34,6 +37,7 @@ type LoadingStates = {
   capture: boolean;
   outline: boolean;
   draft: boolean;
+  compliance: boolean;
 };
 
 export default function ProposalPage({ params }: { params: { id: string } }) {
@@ -50,6 +54,7 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
     capture: false,
     outline: false,
     draft: false,
+    compliance: false,
   });
   
   const [knowledgeBase] = useState<KnowledgeItem[]>(MOCK_KB_CONTENT);
@@ -62,6 +67,8 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
     useState<GenerateClientProfileOutput | null>(null);
   const [proposalDraft, setProposalDraft] =
     useState<DraftProposalSectionsOutput | null>(null);
+  const [complianceMatrix, setComplianceMatrix] = 
+    useState<GenerateComplianceMatrixOutput | null>(null);
 
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [isChatOpen, setIsChatOpen] = useState(false);
@@ -106,19 +113,22 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
   };
   
   const triggerAnalysisAndCapture = async (content: string, kbContent: string) => {
-    setIsLoading({ analysis: true, capture: true, outline: true, draft: false });
+    setIsLoading({ analysis: true, capture: true, compliance: true, outline: true, draft: false });
     setAnalysisResult(null);
     setCaptureResult(null);
+    setComplianceMatrix(null);
     setProposalDraft(null);
     setChatMessages([]);
 
     try {
-      const [analysis, capture] = await Promise.all([
+      const [analysis, capture, compliance] = await Promise.all([
         analyzeRFPContent({ rfpContent: content, knowledgeBaseContent: kbContent }),
         generateClientProfile({ rfpContent: content, knowledgeBaseContent: kbContent }),
+        generateComplianceMatrix({ rfpContent: content, knowledgeBaseContent: kbContent }),
       ]);
       setAnalysisResult(analysis);
       setCaptureResult(capture);
+      setComplianceMatrix(compliance);
     } catch (error) {
       console.error('Error during initial analysis:', error);
       toast({
@@ -129,7 +139,7 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
       });
       // Don't reset the whole submission, just show error
     } finally {
-      setIsLoading((prev) => ({ ...prev, analysis: false, capture: false, outline: false }));
+      setIsLoading((prev) => ({ ...prev, analysis: false, capture: false, compliance: false, outline: false }));
     }
   }
 
@@ -186,7 +196,7 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
         {!isRfpSubmitted ? (
           <RfpInputForm
             onSubmit={handleRfpSubmit}
-            isProcessing={isLoading.analysis || isLoading.capture}
+            isProcessing={isLoading.analysis || isLoading.capture || isLoading.compliance}
           />
         ) : (
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 w-full max-w-screen-2xl mx-auto">
@@ -195,6 +205,7 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
                         analysisResult={analysisResult}
                         captureResult={captureResult}
                         proposalDraft={proposalDraft}
+                        complianceMatrix={complianceMatrix}
                         onGenerateDraft={handleGenerateDraft}
                         isLoading={isLoading}
                         rfpContent={rfpContent}
