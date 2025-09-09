@@ -3,8 +3,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { PlusCircle, FileText, ChevronRight, BookText } from 'lucide-react';
+import { PlusCircle, FileText, ChevronRight, BookText, UserCog, LogOut } from 'lucide-react';
 import { nanoid } from 'nanoid';
+import { signOut } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -14,6 +16,8 @@ import { Logo } from '@/components/icons';
 import type { Proposal } from '@/types/proposal';
 import { cn } from '@/lib/utils';
 import { ProposalType } from '@/lib/types';
+import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/auth-context';
 
 
 const mockProposals: Proposal[] = [
@@ -28,6 +32,9 @@ type FilterType = 'All' | ProposalType;
 
 export default function Dashboard() {
   const router = useRouter();
+  const { toast } = useToast();
+  const { user } = useAuth();
+
   const [proposals] = useState<Proposal[]>(mockProposals);
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('All');
   const [typeFilter, setTypeFilter] = useState<FilterType>('All');
@@ -47,6 +54,20 @@ export default function Dashboard() {
   const navigateToProposal = (id: string) => {
     router.push(`/proposal/${id}`);
   };
+  
+  const handleSignOut = async () => {
+    try {
+        await signOut(auth);
+        toast({ title: "Signed out successfully."});
+        router.push('/login');
+    } catch (error) {
+        toast({
+            variant: "destructive",
+            title: "Sign out failed",
+            description: "An error occurred while signing out. Please try again."
+        });
+    }
+  }
 
   const ProposalTable = ({ proposals }: { proposals: Proposal[] }) => (
     <Card>
@@ -110,9 +131,16 @@ export default function Dashboard() {
                 <BookText className="w-4 h-4 mr-2" />
                 Knowledge Base
             </Button>
+            <Button variant="outline" onClick={() => router.push('/admin/users')}>
+                <UserCog className="w-4 h-4 mr-2" />
+                User Management
+            </Button>
             <Button onClick={handleNewProposal}>
               <PlusCircle className="w-4 h-4 mr-2" />
               New Proposal
+            </Button>
+            <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign Out">
+                <LogOut className="w-4 h-4" />
             </Button>
         </div>
       </header>
