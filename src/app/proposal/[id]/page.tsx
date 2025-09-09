@@ -34,6 +34,7 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isNew = searchParams.get('new') === 'true';
+  const { id } = params;
 
   const [proposalName, setProposalName] = useState<string>('');
   const [rfpContent, setRfpContent] = useState<string>('');
@@ -63,12 +64,12 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
     } else {
       // In a real app, you would fetch existing proposal data here based on params.id
       // For this mock, we'll just set some placeholder data.
-      setProposalName(`Proposal ${params.id}`);
+      setProposalName(`Proposal ${id}`);
       setRfpContent("This is existing RFP content for a previously created proposal. The analysis would normally be pre-loaded.");
       setIsRfpSubmitted(true);
       // You would also fetch and set analysisResult, captureResult, etc.
     }
-  }, [isNew, params.id]);
+  }, [isNew, id]);
 
 
   const handleRfpSubmit = async (content: string, name?: string) => {
