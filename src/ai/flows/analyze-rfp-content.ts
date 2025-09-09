@@ -19,6 +19,7 @@ const AnalyzeRFPContentOutputSchema = z.object({
   requirements: z.string().describe('Key requirements outlined in the RFP. Format as a bulleted list.'),
   scope: z.string().describe('The scope of the project. Format as a bulleted list.'),
   deadlines: z.string().describe('Important deadlines for the project. Format as a bulleted list.'),
+  evaluationCriteria: z.string().describe('The evaluation criteria for the proposal. Format as a bulleted list.'),
   gapAnalysis: z.string().describe('A gap analysis between what is requested in the RFP and what a typical software development company might have. Format as a bulleted list.'),
 });
 export type AnalyzeRFPContentOutput = z.infer<typeof AnalyzeRFPContentOutputSchema>;
@@ -33,7 +34,7 @@ const prompt = ai.definePrompt({
   output: {schema: AnalyzeRFPContentOutputSchema},
   prompt: `You are an AI assistant tasked with analyzing RFP documents.
 
-  Your goal is to extract the key requirements, project scope, important deadlines, and perform a gap analysis from the RFP content provided. The gap analysis should compare the RFP requirements against the typical capabilities of a software development and services company. Please format your response for each section as a bulleted list.
+  Your goal is to extract the key requirements, project scope, important deadlines, evaluation criteria, and perform a gap analysis from the RFP content provided. The gap analysis should compare the RFP requirements against the typical capabilities of a software development and services company. Please format your response for each section as a bulleted list.
 
   RFP Content: {{{rfpContent}}}`,
 });

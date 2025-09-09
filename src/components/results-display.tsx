@@ -98,6 +98,9 @@ const AnalysisContent = ({
     <SectionCard title="Important Deadlines" isLoading={isLoading}>
       {result?.deadlines}
     </SectionCard>
+    <SectionCard title="Evaluation Criteria" isLoading={isLoading}>
+      {result?.evaluationCriteria}
+    </SectionCard>
     <SectionCard title="Gap Analysis" isLoading={isLoading}>
       {result?.gapAnalysis}
     </SectionCard>
