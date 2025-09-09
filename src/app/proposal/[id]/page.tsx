@@ -62,7 +62,7 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
       setProposalName(`New Proposal`);
       setIsRfpSubmitted(false);
     } else {
-      // In a real app, you would fetch existing proposal data here based on params.id
+      // In a real app, you would fetch existing proposal data here based on the proposal's ID
       // For this mock, we'll just set some placeholder data.
       setProposalName(`Proposal ${id}`);
       setRfpContent("This is existing RFP content for a previously created proposal. The analysis would normally be pre-loaded.");
