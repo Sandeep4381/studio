@@ -98,7 +98,7 @@ const AnalysisContent = ({
   result: AnalyzeRFPContentOutput | null;
   isLoading: boolean;
 }) => (
-  <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-3">
+  <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-2">
     <SectionCard title="Key Requirements" isLoading={isLoading}>
       {result?.requirements}
     </SectionCard>
@@ -107,6 +107,9 @@ const AnalysisContent = ({
     </SectionCard>
     <SectionCard title="Important Deadlines" isLoading={isLoading}>
       {result?.deadlines}
+    </SectionCard>
+    <SectionCard title="Gap Analysis" isLoading={isLoading}>
+      {result?.gapAnalysis}
     </SectionCard>
   </div>
 );
