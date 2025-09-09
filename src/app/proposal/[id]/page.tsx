@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, use } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Bot, MessageSquare, ChevronLeft } from 'lucide-react';
 
@@ -30,11 +30,11 @@ type LoadingStates = {
   draft: boolean;
 };
 
-export default function ProposalPage({ params }: { params: { id: string } }) {
+export default function ProposalPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { id } = use(params);
   const isNew = searchParams.get('new') === 'true';
-  const { id } = params;
 
   const [proposalName, setProposalName] = useState<string>('');
   const [rfpContent, setRfpContent] = useState<string>('');
