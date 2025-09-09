@@ -16,11 +16,11 @@ const AnalyzeRFPContentInputSchema = z.object({
 export type AnalyzeRFPContentInput = z.infer<typeof AnalyzeRFPContentInputSchema>;
 
 const AnalyzeRFPContentOutputSchema = z.object({
-  requirements: z.string().describe('Key requirements outlined in the RFP. Format as a bulleted list, with each point on a new line.'),
-  scope: z.string().describe('The scope of the project. Format as a bulleted list, with each point on a new line.'),
-  deadlines: z.string().describe('Important deadlines for the project. Format as a bulleted list, with each point on a new line.'),
-  evaluationCriteria: z.string().describe('The evaluation criteria for the proposal. Format as a bulleted list, with each point on a new line.'),
-  gapAnalysis: z.string().describe('A gap analysis between what is requested in the RFP and what a typical software development company might have. Format as a bulleted list, with each point on a new line.'),
+  requirements: z.string().describe("Key requirements from the RFP. MUST be a bulleted list using Markdown (e.g., '- Requirement 1\\n- Requirement 2'). Each point MUST be on a new line."),
+  scope: z.string().describe("The scope of the project. MUST be a bulleted list using Markdown (e.g., '- Scope item 1\\n- Scope item 2'). Each point MUST be on a new line."),
+  deadlines: z.string().describe("Important project deadlines. MUST be a bulleted list using Markdown (e.g., '- Deadline 1\\n- Deadline 2'). Each point MUST be on a new line."),
+  evaluationCriteria: z.string().describe("The proposal evaluation criteria. MUST be a bulleted list using Markdown (e.g., '- Criterion 1\\n- Criterion 2'). Each point MUST be on a new line."),
+  gapAnalysis: z.string().describe("A gap analysis of RFP requirements vs. typical capabilities. MUST be a bulleted list using Markdown (e.g., '- Gap 1\\n- Gap 2'). Each point MUST be on a new line."),
 });
 export type AnalyzeRFPContentOutput = z.infer<typeof AnalyzeRFPContentOutputSchema>;
 
@@ -34,7 +34,11 @@ const prompt = ai.definePrompt({
   output: {schema: AnalyzeRFPContentOutputSchema},
   prompt: `You are an AI assistant tasked with analyzing RFP documents.
 
-  Your goal is to extract the key requirements, project scope, important deadlines, evaluation criteria, and perform a gap analysis from the RFP content provided. The gap analysis should compare the RFP requirements against the typical capabilities of a software development and services company. Please format your response for each section as a bulleted list, ensuring each bullet point starts on a new line.
+  Your goal is to extract the key requirements, project scope, important deadlines, evaluation criteria, and perform a gap analysis.
+
+  For every field in your output, you MUST format the response as a bulleted list using Markdown.
+  - Start each point with a hyphen.
+  - Each point MUST be on a new line.
 
   RFP Content: {{{rfpContent}}}`,
 });

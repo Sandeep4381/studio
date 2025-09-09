@@ -90,7 +90,7 @@ const SectionCard = ({
           <Skeleton className="h-4 w-3/4" />
         </div>
       ) : (
-        <div className="text-muted-foreground">{children}</div>
+        <div className="text-muted-foreground whitespace-pre-line">{children}</div>
       )}
     </CardContent>
   </Card>
