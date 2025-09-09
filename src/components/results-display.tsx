@@ -129,18 +129,24 @@ const CaptureContent = ({
   result: GenerateClientProfileOutput | null;
   isLoading: boolean;
 }) => (
-  <div className="grid gap-6 md:grid-cols-2">
+    <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-2">
     <SectionCard title="Client Profile" isLoading={isLoading}>
       {result?.clientProfile}
     </SectionCard>
-    <SectionCard title="Client Pain Points" isLoading={isLoading}>
+    <SectionCard title="Pain Points / Gaps" isLoading={isLoading}>
       {result?.painPoints}
     </SectionCard>
-    <SectionCard title="Potential Incumbents" isLoading={isLoading}>
-      {result?.incumbents}
+    <SectionCard title="Incumbent Vendor(s)" isLoading={isLoading}>
+      {result?.incumbentVendors}
     </SectionCard>
-    <SectionCard title="Potential Competitors" isLoading={isLoading}>
-      {result?.competitors}
+    <SectionCard title="Known Competitors" isLoading={isLoading}>
+      {result?.knownCompetitors}
+    </SectionCard>
+    <SectionCard title="Stakeholder Landscape" isLoading={isLoading}>
+      {result?.stakeholderLandscape}
+    </SectionCard>
+    <SectionCard title="Strategic Takeaways" isLoading={isLoading}>
+      {result?.strategicTakeaways}
     </SectionCard>
   </div>
 );

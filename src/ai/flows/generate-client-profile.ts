@@ -20,10 +20,12 @@ const GenerateClientProfileInputSchema = z.object({
 export type GenerateClientProfileInput = z.infer<typeof GenerateClientProfileInputSchema>;
 
 const GenerateClientProfileOutputSchema = z.object({
-  clientProfile: z.string().describe("A client profile. MUST be a bulleted list using Markdown (e.g., '- Point 1\\n- Point 2'). Each point MUST be on a new line."),
-  incumbents: z.string().describe("Potential incumbents. MUST be a bulleted list using Markdown (e.g., '- Incumbent 1\\n- Incumbent 2'). Each point MUST be on a new line."),
-  competitors: z.string().describe("Potential competitors. MUST be a bulleted list using Markdown (e.g., '- Competitor 1\\n- Competitor 2'). Each point MUST be on a new line."),
-  painPoints: z.string().describe("The client's pain points. MUST be a bulleted list using Markdown (e.g., '- Pain point 1\\n- Pain point 2'). Each point MUST be on a new line."),
+  clientProfile: z.string().describe("Client's mission, strategic priorities, or digital goals from recent plans. Technology strategy, IT roadmaps, modernization focus. Leadership structure or recent statements aligning to RFP. MUST be a bulleted list using Markdown."),
+  incumbentVendors: z.string().describe("Current or past vendor(s) for similar work, including contract number, duration, value, and performance indicators. MUST be a bulleted list using Markdown. Example: '- XYZ Technologies has delivered helpdesk services under Contract #ABC123 since 2021; reports show 98% SLA compliance. (Source: [link])'"),
+  knownCompetitors: z.string().describe("Firms who have bid or are likely to bid, their strengths/weaknesses, and any teaming activity. MUST be a bulleted list using Markdown. Example: '- ABC Corp regularly partners with AWS for cloud RFPs and uses offshore delivery centers to undercut pricing. (Source: [link])'"),
+  painPoints: z.string().describe("Public complaints, audits, user dissatisfaction, or legislative/regulatory triggers for the procurement. MUST be a bulleted list using Markdown. Example: '- 2022 audit flagged gaps in cybersecurity logging and delayed patch management. (Source: [link])'"),
+  stakeholderLandscape: z.string().describe("Key officials, IT leadership, program managers, their roles, and budgetary or political influences. MUST be a bulleted list using Markdown. Example: '- CIO Jane Doe emphasized digital equity for rural users in March 2024 legislative hearing. (Source: [link])'"),
+  strategicTakeaways: z.string().describe("3-5 actionable win themes vTech should prioritize, including value themes, differentiators, and price-to-win strategies. MUST be a bulleted list using Markdown. Example: '- Emphasize our SBA 8(a) status and low-risk delivery proven with the City of Jacksonville IT Helpdesk project.'"),
 });
 export type GenerateClientProfileOutput = z.infer<typeof GenerateClientProfileOutputSchema>;
 
@@ -35,13 +37,50 @@ const generateClientProfilePrompt = ai.definePrompt({
   name: 'generateClientProfilePrompt',
   input: {schema: GenerateClientProfileInputSchema},
   output: {schema: GenerateClientProfileOutputSchema},
-  prompt: `Based on the following RFP content, generate a client profile, identify potential incumbents and competitors, and highlight the client's potential pain points.
-  
-  For every field in your output, you MUST format the response as a bulleted list using Markdown.
-  - Start each point with a hyphen.
-  - Each point MUST be on a new line.
+  prompt: `You are a strategic analyst for a government contractor named vTech. Your task is to analyze the provided Request for Proposal (RFP) and generate a detailed capture plan.
 
-RFP Content: {{{rfpContent}}}`,
+Use only real, cited data if possible. Keep writing clear, concise, and strategic. No generic answers. Do not fabricate insights. Format all output with bullet points and section headers.
+
+Analyze the RFP content and provide the following information:
+
+1.  **Client Profile**
+    *   Mission, strategic priorities, or digital goals from recent plans
+    *   Technology strategy, IT roadmaps, modernization focus
+    *   Leadership structure or recent statements aligning to RFP
+
+2.  **Incumbent Vendor(s)**
+    *   Current or past vendor(s) for similar work
+    *   Contract number, duration, value
+    *   Performance indicators (extensions, audits, renewals, feedback)
+    *   Example: “XYZ Technologies has delivered helpdesk services under Contract #ABC123 since 2021; reports show 98% SLA compliance.” (Source: [link])
+
+3.  **Known Competitors**
+    *   Firms who have bid or are likely to bid
+    *   Strengths/weaknesses based on past awards, staff, pricing, approach
+    *   Any teaming activity, alliances, or local partnerships
+    *   Example: “ABC Corp regularly partners with AWS for cloud RFPs and uses offshore delivery centers to undercut pricing.” (Source: [link])
+
+4.  **Pain Points / Gaps**
+    *   Public complaints, audits, user dissatisfaction
+    *   Agency statements about issues to fix
+    *   Legislative or regulatory triggers for the procurement
+    *   Example: “2022 audit flagged gaps in cybersecurity logging and delayed patch management.” (Source: [link])
+
+5.  **Stakeholder Landscape**
+    *   Key officials, IT leadership, program managers
+    *   Their roles and recent public remarks
+    *   Budgetary, political, or regional influences on award
+    *   Example: “CIO Jane Doe emphasized digital equity for rural users in March 2024 legislative hearing.” (Source: [link])
+
+6.  **Strategic Takeaways**
+    *   List 3–5 actionable win themes vTech should prioritize in this response:
+    *   What value themes align with the agency’s goals?
+    *   Where does vTech clearly differentiate (certifications, delivery model, past performance)?
+    *   Any price-to-win strategies or teaming recommendations?
+    *   Example: “Emphasize our SBA 8(a) status and low-risk delivery proven with the City of Jacksonville IT Helpdesk project.”
+
+RFP Content:
+{{{rfpContent}}}`,
 });
 
 const generateClientProfileFlow = ai.defineFlow(
