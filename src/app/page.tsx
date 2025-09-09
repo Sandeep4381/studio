@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { PlusCircle, FileText, ChevronRight } from 'lucide-react';
+import { PlusCircle, FileText, ChevronRight, BookText } from 'lucide-react';
 import { nanoid } from 'nanoid';
 
 import { Button } from '@/components/ui/button';
@@ -95,10 +95,16 @@ export default function Dashboard() {
           <Logo className="w-8 h-8" />
           <h1 className="text-xl font-bold tracking-tighter">vTech Proposal Agent</h1>
         </div>
-        <Button onClick={handleNewProposal}>
-          <PlusCircle className="w-4 h-4 mr-2" />
-          New Proposal
-        </Button>
+        <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => router.push('/knowledge-base')}>
+                <BookText className="w-4 h-4 mr-2" />
+                Knowledge Base
+            </Button>
+            <Button onClick={handleNewProposal}>
+              <PlusCircle className="w-4 h-4 mr-2" />
+              New Proposal
+            </Button>
+        </div>
       </header>
 
       <main className="flex-1 w-full max-w-7xl mx-auto p-4 md:p-8">
