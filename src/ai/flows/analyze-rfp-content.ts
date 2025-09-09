@@ -16,9 +16,9 @@ const AnalyzeRFPContentInputSchema = z.object({
 export type AnalyzeRFPContentInput = z.infer<typeof AnalyzeRFPContentInputSchema>;
 
 const AnalyzeRFPContentOutputSchema = z.object({
-  requirements: z.string().describe('Key requirements outlined in the RFP, as a bulleted list.'),
-  scope: z.string().describe('The scope of the project, as a bulleted list.'),
-  deadlines: z.string().describe('Important deadlines for the project, as a bulleted list.'),
+  requirements: z.string().describe('Key requirements outlined in the RFP. Format as a bulleted list.'),
+  scope: z.string().describe('The scope of the project. Format as a bulleted list.'),
+  deadlines: z.string().describe('Important deadlines for the project. Format as a bulleted list.'),
   gapAnalysis: z.string().describe('A gap analysis between what is requested in the RFP and what a typical software development company might have. Format as a bulleted list.'),
 });
 export type AnalyzeRFPContentOutput = z.infer<typeof AnalyzeRFPContentOutputSchema>;

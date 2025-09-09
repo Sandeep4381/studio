@@ -20,10 +20,10 @@ const GenerateClientProfileInputSchema = z.object({
 export type GenerateClientProfileInput = z.infer<typeof GenerateClientProfileInputSchema>;
 
 const GenerateClientProfileOutputSchema = z.object({
-  clientProfile: z.string().describe('A profile of the client, as a bulleted list.'),
-  incumbents: z.string().describe('Potential incumbents for the project, as a bulleted list.'),
-  competitors: z.string().describe('Potential competitors for the project, as a bulleted list.'),
-  painPoints: z.string().describe("The client's potential pain points, as a bulleted list."),
+  clientProfile: z.string().describe('A profile of the client. Format as a bulleted list.'),
+  incumbents: z.string().describe('Potential incumbents for the project. Format as a bulleted list.'),
+  competitors: z.string().describe('Potential competitors for the project. Format as a bulleted list.'),
+  painPoints: z.string().describe("The client's potential pain points. Format as a bulleted list."),
 });
 export type GenerateClientProfileOutput = z.infer<typeof GenerateClientProfileOutputSchema>;
 
