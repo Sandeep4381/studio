@@ -40,10 +40,31 @@ type LoadingStates = {
   compliance: boolean;
 };
 
+// Helper function to retry promises
+async function retry<T>(fn: () => Promise<T>, retries = 3, delay = 1000): Promise<T> {
+  let lastError: Error | undefined;
+  for (let i = 0; i < retries; i++) {
+    try {
+      return await fn();
+    } catch (error: any) {
+      lastError = error;
+      if (error.message && error.message.includes('503')) {
+        console.warn(`Attempt ${i + 1} failed with 503 error. Retrying in ${delay}ms...`);
+        await new Promise(res => setTimeout(res, delay));
+      } else {
+        // Don't retry on other errors
+        throw error;
+      }
+    }
+  }
+  throw lastError;
+}
+
+
 export default function ProposalPage({ params }: { params: { id: string } }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { id } = use(params);
+  const id = use(params.id);
   const isNew = searchParams.get('new') === 'true';
 
   const [proposalName, setProposalName] = useState<string>('');
@@ -122,9 +143,9 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
 
     try {
       const [analysis, capture, compliance] = await Promise.all([
-        analyzeRFPContent({ rfpContent: content, knowledgeBaseContent: kbContent }),
-        generateClientProfile({ rfpContent: content, knowledgeBaseContent: kbContent }),
-        generateComplianceMatrix({ rfpContent: content, knowledgeBaseContent: kbContent }),
+        retry(() => analyzeRFPContent({ rfpContent: content, knowledgeBaseContent: kbContent })),
+        retry(() => generateClientProfile({ rfpContent: content, knowledgeBaseContent: kbContent })),
+        retry(() => generateComplianceMatrix({ rfpContent: content, knowledgeBaseContent: kbContent })),
       ]);
       setAnalysisResult(analysis);
       setCaptureResult(capture);
@@ -149,11 +170,11 @@ export default function ProposalPage({ params }: { params: { id: string } }) {
     setProposalDraft(null);
 
     try {
-      const draft = await draftProposalSections({
+      const draft = await retry(() => draftProposalSections({
         rfpContent,
         proposalOutline,
         knowledgeBaseContent: relevantKb, // Draft always uses KB
-      });
+      }));
       setProposalDraft(draft);
     } catch (error) {
       console.error('Error generating proposal draft:', error);
